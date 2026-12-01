@@ -4038,9 +4038,9 @@ function _g31CardLine(campId, p) {
   var all = window._g31Cards[campId]; if (!all || !all.people) return '';
   var x = all.people[p.id]; if (!x) return '';
   var out = '';
-  if (x.fit_hold && !x.fit_hold.kept && !x.fit_hold.skipped) out += '<div class="g31-h"><b>May not be a buyer.</b> ' + esc(x.fit_hold.why || '') + ' Their LinkedIn steps are held: keep or skip them in the Samora panel.</div>';
+  if (x.fit_hold && !x.fit_hold.kept && !x.fit_hold.skipped) out += '<div class="g31-h"><b>May not be a buyer.</b> ' + esc(x.fit_hold.why || '') + ' Their LinkedIn steps are held: keep or skip them under LinkedIn notes in the Sequence tab.</div>';
   else if (x.fit_hold && x.fit_hold.skipped) out += '<div class="g31-h"><b>Skipped on LinkedIn</b> as not a buyer.</div>';
-  (x.write_hold || []).forEach(function (w) { out += '<div class="g31-h"><b>SAM held the ' + (w.kind === 'invite' ? 'invite note' : 'message') + '.</b> ' + esc(w.why || '') + '. Write it your way in the Samora panel.</div>'; });
+  (x.write_hold || []).forEach(function (w) { out += '<div class="g31-h"><b>SAM held the ' + (w.kind === 'invite' ? 'invite note' : 'message') + '.</b> ' + esc(w.why || '') + '. Send it as written, edit it or skip it under LinkedIn ' + (w.kind === 'invite' ? 'notes' : 'messages') + ' in the Sequence tab.</div>'; });
   var c = x.card;
   if (c && c.facts && c.facts.length) {
     var hook = (c.hooks || [])[0], hf = hook ? (c.facts.find(function (f) { return f.id === hook.fact; }) || null) : null;
