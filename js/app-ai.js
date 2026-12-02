@@ -191,6 +191,7 @@
   var OUT = [['connected', 'Spoke to them'], ['meeting', 'Booked a meeting'], ['no_answer', 'No answer'], ['voicemail', 'Left a voicemail'], ['call_back', 'Call back later'], ['not_interested', 'Not interested'], ['wrong_number', 'Wrong number'], ['busy', 'Line busy']];
   AI.calls = AI.calls || null;
   async function callsLoad() { var d = await call('get_call_list', {}); AI.calls = d && d.ok ? d : { ok: false, items: [] }; AI.callsAt = Date.now(); paintCalls(); }
+  AI.callsLoad = callsLoad; AI.paintCalls = function () { paintCalls(); };
   function callsHtml() {
     var d = AI.calls; if (!d || !d.ok) return '';
     var withPh = (d.items || []).filter(function (x) { return x.phone && !x.dnc; });
@@ -206,7 +207,7 @@
   }
   function paintCalls() {
     var feed = document.getElementById('g24Feed'); if (!feed) return;
-    var old = document.getElementById('aiCalls'); var html = callsHtml();
+    var old = document.getElementById('aiCalls'); var html = typeof window.amReachHtml === 'function' ? window.amReachHtml(AI.calls) : callsHtml();
     if (!html) { if (old) old.remove(); return; }
     if (!old) { old = document.createElement('div'); old.id = 'aiCalls'; feed.parentNode.insertBefore(old, feed); }
     old.innerHTML = html;
