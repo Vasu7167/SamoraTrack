@@ -127,7 +127,7 @@ function joinOrgCancel() {
   // The org's own names for roles (org_settings.role_labels, edited in Samora
   // admin) replace these defaults wherever a role is shown or picked.
   var ROLE_DEFAULT = { sdr: 'SDR', ae: 'AE', manager: 'Manager', director: 'Director', executive: 'Executive',
-                     member: 'Member (old role)', admin: 'Admin (old role)', super_admin: 'Account owner' };
+                     member: 'Member (old role)', admin: 'Admin (old role)', super_admin: 'Account owner', viewer: 'View only (scorecard)' };
   function applyRoleLabels(map) {
     Object.keys(ROLE_LABEL).forEach(function (k) { delete ROLE_LABEL[k]; });
     Object.keys(ROLE_DEFAULT).forEach(function (k) { ROLE_LABEL[k] = ROLE_DEFAULT[k]; });
@@ -138,7 +138,7 @@ function joinOrgCancel() {
     if (typeof map.member === 'string' && map.member.trim()) ROLE_LABEL.member = map.member.trim().slice(0, 40) + ' (old role)';
   }
   var ROLE_LABEL = { sdr: 'SDR', ae: 'AE', manager: 'Manager', director: 'Director', executive: 'Executive',
-                     member: 'Member (old role)', admin: 'Admin (old role)', super_admin: 'Account owner' };
+                     member: 'Member (old role)', admin: 'Admin (old role)', super_admin: 'Account owner', viewer: 'View only (scorecard)' };
   var WHY_LABEL = { self: 'Themselves', org: 'Whole organisation', team: 'In their team', shared: 'Shared', shared_team: 'Shared, with team' };
 
   function h(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
