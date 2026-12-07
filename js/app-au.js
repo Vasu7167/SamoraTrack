@@ -55,6 +55,7 @@
       '.au-st2.customer{background:rgba(46,125,79,.14);color:#2E7D4F}.au-st2.not_now{background:transparent;border:1px dashed var(--border);color:var(--text3)}.au-st2.excluded{background:transparent;color:var(--text3);text-decoration:line-through}',
       '.au-mini{all:unset;cursor:pointer;font-size:12px;font-weight:650;color:var(--c-accent-text,#8A6408);padding:3px 6px;border-radius:7px}.au-mini:hover{background:rgba(184,134,11,.1)}.au-mini:focus-visible{outline:2px solid var(--c-accent,#B8860B)}',
       '.au-pop{display:grid;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-top:6px}',
+      '.au-flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.au-flag{font-size:11px;font-weight:650;padding:2px 8px;border-radius:99px;background:rgba(46,125,79,.12);color:#2E7D4F;text-decoration:none}.au-flag:hover{text-decoration:underline}.au-rc{color:var(--c-accent-text,#8A6408);font-weight:600}',
       '.au-log{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12px;color:var(--text2)}.au-log b{color:var(--text);font-weight:600}',
       '.au-acts-td{white-space:nowrap}',
       '@media (max-width:720px){.au-g2{grid-template-columns:1fr}.au-body{padding-left:14px}',
@@ -94,16 +95,20 @@
     var cov = d.coverage ? d.coverage.full + ' of ' + d.coverage.of + ' fully covered (' + d.coverage.roles.join(', ') + ')' : '';
     var line = d.total ? d.total + (d.total === 1 ? ' account' : ' accounts') + (d.mine ? ', yours' : '') + (cov ? '. ' + cov : '') + '.' : 'No accounts yet.';
     var tbl = rows.map(function (a) {
-      var c = a.coverage ? '<span class="au-cov ' + (a.coverage.covered === a.coverage.of ? 'full' : 'part') + '">' + e(a.coverage.label) + '</span>' + (a.nudge ? '<span class="au-why">' + e(a.nudge) + '</span>' : '') : '<span class="au-why">Set the roles to see coverage</span>';
+      var c = a.coverage ? '<span class="au-cov ' + (a.coverage.covered === a.coverage.of ? 'full' : 'part') + '">' + e(a.coverage.label) + '</span>' + ((a.nearest && a.nearest.length) ? '<span class="au-why">' + e(a.nearest[0].note) + '</span>' : a.nudge ? '<span class="au-why">' + e(a.nudge) + '</span>' : '') : '<span class="au-why">Set the roles to see coverage</span>';
+      var fl = (a.flags || []).map(function (f) { return '<a class="au-flag" href="' + e(f.url) + '" target="_blank" rel="noopener" title="' + e(f.evidence + (f.date ? ', ' + f.date : '')) + '">' + e(f.label) + '</a>'; }).join('');
+      var rc = a.back ? '<span class="au-why au-rc">Back from Not now: ready to re-engage</span>' : a.recycle ? '<span class="au-why' + (a.recycle.ready ? ' au-rc' : '') + '">' + e(a.recycle.label) + '</span>' : '';
       var acts = '<button class="au-mini" type="button" data-au="nn" data-d="' + e(a.domain) + '">' + (a.status === 'not_now' ? 'Change date' : 'Not now') + '</button>' +
         (a.hand ? '<button class="au-mini" type="button" data-au="clear" data-d="' + e(a.domain) + '">Back to evidence</button>' : '<button class="au-mini" type="button" data-au="ex" data-d="' + e(a.domain) + '">Exclude</button>') +
         (d.can_admin ? '<button class="au-mini" type="button" data-au="rm" data-d="' + e(a.domain) + '">Remove</button>' : '');
       var pop = S.edit === a.domain ? '<div class="au-pop"><label class="au-lbl">Come back to it on<input class="au-in" type="date" id="auRv" value="' + e(a.revisit || '') + '"></label><div class="au-acts"><button class="g-btn sp-sm sp-gold" type="button" data-au="nnsave" data-d="' + e(a.domain) + '">Set Not now</button><button class="g-btn sp-sm" type="button" data-au="cancel">Cancel</button></div></div>' : '';
-      return '<tr><td><b>' + e(a.name) + '</b><small>' + e([a.domain, a.segment, a.group_label].filter(Boolean).join(' · ')) + '</small>' + pop + '</td><td style="text-align:left"><span class="au-st2 ' + a.status + '">' + e(a.status_label) + '</span><span class="au-why">' + e(a.why) + '</span></td><td style="text-align:left">' + c + '</td><td class="at-hide-sm">' + a.reached + ' of ' + a.people + '</td>' + (d.mine ? '' : '<td class="at-hide-sm">' + e(a.owner) + '</td>') + '<td class="au-acts-td">' + acts + '</td></tr>';
+      return '<tr><td><b>' + e(a.name) + '</b><small>' + e([a.domain, a.segment, a.group_label].filter(Boolean).join(' · ')) + '</small>' + (fl ? '<div class="au-flags">' + fl + '</div>' : '') + pop + '</td><td style="text-align:left"><span class="au-st2 ' + a.status + '">' + e(a.status_label) + '</span><span class="au-why">' + e(a.why) + '</span>' + rc + '</td><td style="text-align:left">' + c + '</td><td class="at-hide-sm">' + a.reached + ' of ' + a.people + '</td>' + (d.mine ? '' : '<td class="at-hide-sm">' + e(a.owner) + '</td>') + '<td class="au-acts-td">' + acts + '</td></tr>';
     }).join('');
     var imp = d.can_admin ? '<section class="at-c" style="display:grid;gap:10px"><div class="au-acts"><b style="flex:1">Add or update accounts</b><button class="au-mini" type="button" data-au="imp">' + (S.importOpen ? 'Hide' : 'Paste a list') + '</button></div>' +
       (S.importOpen ? '<div class="au-note">One account per line: company, domain, owner email, segment. A domain already on the list is updated, never added twice; an owner change keeps the account\'s history.</div><textarea class="au-ta" id="auImp" placeholder="Acme Health, acmehealth.com, sam@yourcompany.com, TPA"></textarea><div class="au-acts"><button class="g-btn sp-sm sp-gold" type="button" data-au="impgo">Add to the list</button><span class="au-note" id="auImpMsg" role="status"></span></div>' : '') + '</section>' : '';
-    host.innerHTML = '<div class="at-wrap">' + head('Named accounts', d.mine ? 'Your accounts' : 'Accounts', line) + imp +
+    var more = d.can_admin && (d.recycle_ready || ((d.programme || {}).signals || []).length) ? '<section class="at-c au-acts">' + (d.recycle_ready ? '<span class="au-note" style="flex:1"><b>' + d.recycle_ready + '</b> ready to re-engage with a new angle</span><button class="g-btn sp-sm" type="button" data-au="recycle">Re-engage</button>' : '<span style="flex:1"></span>') +
+      (((d.programme || {}).signals || []).length ? '<button class="g-btn sp-sm" type="button" data-au="signals">Check buying signals</button>' : '') + '<span class="au-note" id="auMoreMsg" role="status"></span></section>' : '';
+    host.innerHTML = '<div class="at-wrap">' + head('Named accounts', d.mine ? 'Your accounts' : 'Accounts', line + (d.flagged ? ' ' + d.flagged + ' with a buying signal, shown first.' : '')) + imp + more +
       '<section class="at-c" style="display:grid;gap:10px"><div class="at-f" role="group" aria-label="Filter by status">' + chips.map(function (c) { return '<button type="button" data-auf="' + c[0] + '" class="' + (S.filter === c[0] ? 'on' : '') + '" aria-pressed="' + (S.filter === c[0]) + '">' + e(c[1]) + ' ' + c[2] + '</button>'; }).join('') + '</div>' +
       (rows.length ? '<div class="at-scroll"><table class="at-tbl au-tbl"><thead><tr><th>Account</th><th style="text-align:left">Status</th><th style="text-align:left">Coverage</th><th class="at-hide-sm">Reached</th>' + (d.mine ? '' : '<th class="at-hide-sm">Owner</th>') + '<th></th></tr></thead><tbody>' + tbl + '</tbody></table></div>' : '<div class="au-note">No accounts here.</div>') + '</section>' +
       '<p class="at-note">Status moves from evidence: replies, meetings and deals. Not now and Excluded are set by hand; Not now comes back on its date.</p></div>';
@@ -112,6 +117,16 @@
       if (b.dataset.auf) { S.filter = b.dataset.auf; paintAccounts(host); return; }
       var k = b.dataset.au, dom = b.dataset.d;
       if (k === 'imp') { S.importOpen = !S.importOpen; paintAccounts(host); return; }
+      if (k === 'recycle' || k === 'signals' || k === 'recyclego' || k === 'signalsgo') {
+        var go = /go$/.test(k), act = /^recycle/.test(k) ? 'av_recycle' : 'av_signals_scan';
+        b.disabled = true; if (go) b.textContent = act === 'av_recycle' ? 'Making them…' : 'Searching…';
+        var rr = await call(act, go ? { confirm: true } : {});
+        var mm = document.getElementById('auMoreMsg');
+        if (!rr || !rr.ok) { b.disabled = false; toast((rr && rr.error) || 'That did not work.', true); return; }
+        if (!go) { if (mm) mm.innerHTML = e(rr.note) + ' <button class="g-btn sp-sm sp-gold" type="button" data-au="' + k + 'go">' + (k === 'recycle' ? 'Make them' : 'Search') + '</button>'; b.disabled = false; return; }
+        toast(rr.note); var d4 = await call('au_accounts_list', {}); if (d4 && d4.ok) { S.list = d4; paintAccounts(host); }
+        return;
+      }
       if (k === 'cancel') { S.edit = null; paintAccounts(host); return; }
       if (k === 'nn') { S.edit = dom; paintAccounts(host); var rv = document.getElementById('auRv'); if (rv) rv.focus(); return; }
       if (k === 'impgo') {
@@ -167,7 +182,9 @@
     }
     if (s.key === 's3') return '<div class="au-acts"><button class="g-btn sp-sm" type="button" data-au="accounts">' + IC.list + ' Open the accounts</button><label class="au-lbl" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="auSplit" ' + (P.split && P.split.on ? 'checked' : '') + '> Split into matched groups by channel (email only, LinkedIn only, both) for a clean benchmark</label></div>' +
       '<div class="au-g2"><label class="au-lbl">Required roles per account, one per line: name: words in the title<textarea class="au-ta" id="auRoles" style="min-height:70px" placeholder="Champion: benefits, hr&#10;Technical: cto, engineering, it">' + e((P.roles || []).map(function (r) { return r.label + ': ' + r.terms.join(', '); }).join('\n')) + '</textarea></label>' +
-      '<label class="au-lbl">Programme goal (each SAMpaign\'s goal)<textarea class="au-ta" id="auGoal" style="min-height:70px">' + e(P.goal || '') + '</textarea></label></div><div class="au-acts"><button class="g-btn sp-sm sp-gold" type="button" data-au="prog">Save</button></div>';
+      '<label class="au-lbl">Programme goal (each SAMpaign\'s goal)<textarea class="au-ta" id="auGoal" style="min-height:70px">' + e(P.goal || '') + '</textarea></label></div>' +
+      '<label class="au-lbl">Buying signals to flag, one per line: name: what to look for<textarea class="au-ta" id="auSig" style="min-height:70px" placeholder="Hiring integration engineers: a job post for an HRIS integration engineer in the last 90 days">' + e((P.signals || []).map(function (x) { return x.label + (x.look ? ': ' + x.look : ''); }).join('\n')) + '</textarea></label>' +
+      '<div class="au-acts"><button class="g-btn sp-sm sp-gold" type="button" data-au="prog">Save</button></div>';
     if (s.key === 's5') {
       var rd = P.rules_draft && P.rules_draft.draft;
       return '<div class="au-note">Paste their guardrails file: what never to say, who never to contact, and leads already in other tools. SAM proposes rules and lists for you to approve.</div>' +
@@ -176,6 +193,7 @@
     if (s.key === 's6') return '<div class="au-note">Send this link to each person who sends. They sign in with Google or Microsoft and connect their own inboxes; you never handle a password.</div><div class="au-acts"><button class="g-btn sp-sm" type="button" data-au="copy" data-v="' + e(s.link) + '">' + IC.copy + ' Copy the inbox link</button></div>';
     if (s.key === 's7') return '<div class="au-acts"><button class="g-btn sp-sm" type="button" data-au="copy" data-v="' + e(s.link) + '">' + IC.copy + ' Copy the LinkedIn link</button></div>' + (s.checklist ? '<ol class="au-chk">' + s.checklist.map(function (c) { return '<li>' + e(c) + '</li>'; }).join('') + '</ol>' : '');
     if (s.key === 's9') return '<div class="au-g2"><label class="au-lbl">At most this many touches per account a week (email and LinkedIn)<input class="au-in" type="number" min="0" max="50" id="auCap" value="' + e(P.touch_cap_week || '') + '" placeholder="No cap"></label>' +
+      '<label class="au-lbl">Days an account rests after no reply, before a new angle<input class="au-in" type="number" min="1" max="730" id="auCool" value="' + e(P.cooldown_days || 90) + '"></label>' +
       '<label class="au-lbl">Pause windows, one per line: from, to, why<textarea class="au-ta" id="auPause" style="min-height:70px" placeholder="2026-12-24, 2027-01-02, Holidays">' + e((P.pause || []).map(function (p) { return p.from + ', ' + p.to + (p.label ? ', ' + p.label : ''); }).join('\n')) + '</textarea></label></div><div class="au-acts"><button class="g-btn sp-sm sp-gold" type="button" data-au="sched">Save</button><span class="au-note">In a pause window no email or LinkedIn step goes; they carry on after.</span></div>';
     if (s.key === 's10') return '<div class="au-acts"><button class="g-btn sp-sm" type="button" data-au="score">Open the scorecard</button><span class="au-note">Set the measure in Samora admin or ask Samora; the scorecard and weekly email follow it.</span></div>';
     return '';
@@ -209,7 +227,12 @@
       return '<li class="au-step"><button class="au-sh" type="button" data-step="' + s.key + '" aria-expanded="' + open + '"' + (body ? '' : ' disabled') + '><span class="au-ic ' + st + '">' + IC[st] + '</span><span class="au-st"><b><span class="au-n">S' + (i + 1) + '</span>' + e(s.title) + '</b><div>' + e(s.detail) + '</div>' + (bl ? '<ul class="au-bl">' + bl + '</ul>' : '') + '</span></button>' + (open && body ? '<div class="au-body">' + body + '</div>' : '') + '</li>';
     }).join('') + '</ol>';
     var log = (d.log || []).length ? '<section class="at-c"><div class="at-lbl" style="margin-bottom:6px">Changes</div><ul class="au-log">' + d.log.slice(0, 6).map(function (l) { return '<li><b>' + e(String(l.at).slice(0, 10)) + '</b> ' + e(l.what) + ' <span style="color:var(--text3)">' + e(l.by) + '</span></li>'; }).join('') + '</ul></section>' : '';
-    host.innerHTML = '<div class="at-wrap">' + head('Named-account programme', 'Setup', d.accounts ? d.accounts + ' accounts. Every step below, then Ready to send.' : 'Every step below, then Ready to send.') + ready + steps + log + '</div>';
+    var sm = S.summary, sum = '<section class="at-c" style="display:grid;gap:8px" id="auSum"><div class="au-acts"><b style="flex:1">Programme summary</b>' + (sm ? '' : '<button class="g-btn sp-sm" type="button" data-au="sum">Show</button>') + '</div>' +
+      (sm ? (sm.confirmed ? '<div class="au-note">' + (sm.confirmed.current ? 'Confirmed by ' + e(sm.confirmed.by) + ' on ' + e(String(sm.confirmed.at).slice(0, 10)) + '.' : '<b style="color:#7A2454">Changed since ' + e(sm.confirmed.by) + ' confirmed it on ' + e(String(sm.confirmed.at).slice(0, 10)) + ':</b> ' + e(sm.changes_since.map(function (l) { return l.what; }).join('; '))) + '</div>' : '<div class="au-note">Not confirmed yet.</div>') +
+        sm.sections.map(function (x) { return '<div><div class="at-lbl">' + e(x.title) + '</div><ul class="au-chk" style="margin-top:4px">' + x.lines.map(function (l) { return '<li>' + e(l) + '</li>'; }).join('') + '</ul></div>'; }).join('') +
+        '<div class="au-acts">' + (sm.confirmed && sm.confirmed.current ? '' : '<button class="g-btn sp-sm sp-gold" type="button" data-au="sumok">Confirm this summary</button>') + '<button class="g-btn sp-sm" type="button" data-au="print">Print</button></div>' : '') + '</section>';
+    var tpl = '<section class="at-c" style="display:grid;gap:8px"><div class="au-acts"><b style="flex:1">Templates</b><button class="g-btn sp-sm" type="button" data-au="tsave">Save as a template</button><button class="g-btn sp-sm" type="button" data-au="tlist">Start from one</button></div><div id="auTpl"></div></section>';
+    host.innerHTML = '<div class="at-wrap">' + head('Named-account programme', 'Setup', d.accounts ? d.accounts + ' accounts. Every step below, then Ready to send.' : 'Every step below, then Ready to send.') + ready + steps + sum + tpl + log + '</div>';
     host.onclick = function (ev) { onSetup(ev, host); };
   }
   async function onSetup(ev, host) {
@@ -237,11 +260,11 @@
     if (k === 'guardapply') { busy(true); await after(await call('au_rules_apply', { rules: S.setup.programme.rules_draft.draft })); return; }
     if (k === 'prog') {
       var roles = String(document.getElementById('auRoles').value || '').split(/\r?\n/).map(function (l) { var m = l.split(':'); return m.length > 1 ? { label: m[0].trim(), terms: m.slice(1).join(':').split(',').map(function (x) { return x.trim(); }).filter(Boolean) } : null; }).filter(Boolean);
-      busy(true); await after(await call('au_programme_set', { roles: roles, goal: document.getElementById('auGoal').value, split: { on: document.getElementById('auSplit').checked } })); return;
+      busy(true); await after(await call('au_programme_set', { roles: roles, goal: document.getElementById('auGoal').value, split: { on: document.getElementById('auSplit').checked }, signals: document.getElementById('auSig').value })); return;
     }
     if (k === 'sched') {
       var pause = String(document.getElementById('auPause').value || '').split(/\r?\n/).map(function (l) { var p = l.split(',').map(function (x) { return x.trim(); }); return p[0] ? { from: p[0], to: p[1] || p[0], label: p.slice(2).join(', ') } : null; }).filter(Boolean);
-      busy(true); await after(await call('au_programme_set', { pause: pause, touch_cap_week: Number(document.getElementById('auCap').value) || null })); return;
+      busy(true); await after(await call('au_programme_set', { pause: pause, touch_cap_week: Number(document.getElementById('auCap').value) || null, cooldown_days: Number(document.getElementById('auCool').value) || 90 })); return;
     }
     if (k === 'create') {
       busy(true);
@@ -251,6 +274,14 @@
       return;
     }
     if (k === 'createno') { paintSetup(host); return; }
+    if (k === 'sum') { busy(true); var sm0 = await call('av_summary_get', {}); if (!sm0 || !sm0.ok) { busy(false); toast((sm0 && sm0.error) || 'Could not build it.', true); return; } S.summary = sm0; paintSetup(host); var se = document.getElementById('auSum'); if (se && se.scrollIntoView) se.scrollIntoView({ block: 'start' }); return; }
+    if (k === 'sumok') { busy(true); var c0 = await call('av_summary_confirm', { hash: S.summary.hash }); if (!c0 || !c0.ok) { busy(false); toast((c0 && c0.error) || 'Could not confirm.', true); return; } toast(c0.note); S.summary = await call('av_summary_get', {}); await loadSetup(host); return; }
+    if (k === 'print') { var w = window.open('', '_blank'); if (w) { w.document.write('<title>Programme summary</title><pre style="font:14px/1.6 Georgia,serif;white-space:pre-wrap;padding:24px">' + e(S.summary.org + '\n\n' + S.summary.text) + '</pre>'); w.document.close(); w.print(); } return; }
+    if (k === 'tsave') { var tb = document.getElementById('auTpl'); tb.innerHTML = '<div class="au-acts"><input class="au-in" id="auTplName" placeholder="A name, like Bindbee-style pilot" style="flex:1;min-width:180px"><button class="g-btn sp-sm sp-gold" type="button" data-au="tsavego">Save</button></div>'; document.getElementById('auTplName').focus(); return; }
+    if (k === 'tsavego') { var nm = document.getElementById('auTplName').value.trim(); if (!nm) { toast('Name the template.', true); return; } busy(true); var t0 = await call('av_template_save', { name: nm }); if (!t0 || !t0.ok) { busy(false); toast((t0 && t0.error) || 'Could not save.', true); return; } toast(t0.note); document.getElementById('auTpl').innerHTML = ''; return; }
+    if (k === 'tlist') { busy(true); var tl = await call('av_template_list', {}); busy(false); var tb2 = document.getElementById('auTpl'); if (!tl || !tl.ok) { toast((tl && tl.error) || 'Could not load them.', true); return; }
+      tb2.innerHTML = tl.templates.length ? tl.templates.map(function (t) { return '<div class="au-acts"><span style="flex:1"><b>' + e(t.name) + '</b> <span class="au-note">' + e(String(t.at).slice(0, 10)) + '</span></span><button class="g-btn sp-sm" type="button" data-au="tapply" data-n="' + e(t.name) + '">Start from it</button></div>'; }).join('') + '<div class="au-note">It sets roles, pacing, the split, the playbook, handover mentions and the measure (from today). Accounts, addresses and inboxes stay as they are.</div>' : '<div class="au-note">No templates yet. Save this programme as one.</div>'; return; }
+    if (k === 'tapply') { busy(true); await after(await call('av_template_apply', { name: b.dataset.n })); return; }
     if (k === 'creatego') {
       busy(true); b.textContent = 'Making them…';
       var r = await call('au_create_sampaigns', { confirm: true });
