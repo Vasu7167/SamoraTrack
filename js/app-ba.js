@@ -46,7 +46,7 @@
     BP[id] = d && d.ok ? d : { ok: false, people: [], on: false };
     return BP[id];
   }
-  var KIND = { post: 'Their post', comment: 'Their comment', repost: 'Their repost' };
+  var KIND = { post: 'Their post', comment: 'Their comment', repost: 'Their repost', new_role: 'New in role', from_customer: 'Came from a customer' };
   function first(n) { return String(n || '').split(' ')[0] || 'them'; }
 
   // One person signal, with its actions.
@@ -61,13 +61,15 @@
     }
     var same = s.same_as ? '<span class="ba-same" title="' + e(s.same_as.fact) + '">' + IC.tie + ' Same event as the account signal' + (s.same_as.label ? ' (' + e(s.same_as.label) + ')' : '') + '</span>' : '';
     return '<div class="ba-ps' + (s.verdict === 'not' ? ' not' : '') + '" data-bac="' + e(p.contact_id) + '" data-bas="' + e(s.id) + '" data-bai="' + e(id) + '">' +
-      '<div class="ba-pm"><span class="ba-k">' + e(mine ? 'Yours' : (KIND[s.kind] || 'Their post')) + '</span>' + (s.when ? '<span>' + e(s.when) + '</span>' : '') + (s.topic && !mine ? '<span>on ' + e(s.topic) + '</span>' : '') + same + v + '</div>' +
+      '<div class="ba-pm"><span class="ba-k">' + e(mine ? 'Yours' : (KIND[s.kind] || 'Their post')) + '</span>' + (s.when ? '<span>' + e(s.when) + '</span>' : '') + (s.topic && !mine && s.kind !== 'new_role' && s.kind !== 'from_customer' ? '<span>on ' + e(s.topic) + '</span>' : '') + same + v + '</div>' +
       '<div class="ba-t">' + e(s.text) + '</div>' +
       (s.link ? '<div><a class="ba-l" href="' + e(s.link) + '" target="_blank" rel="noopener">See it on LinkedIn ' + IC.link + '</a></div>' : '') +
       (acts ? '<div class="ba-act">' + acts + '</div>' : '') + '</div>';
   }
   function readHtml(p) {
     var thin = /^Only the headline|not read yet|Not visited/i.test(p.read_line || '');
+    // Drop BB: where the facts came from, the data provider first.
+    if (p.source_line && /^Work history from /.test(p.source_line)) return '<span class="ba-rl">' + IC.read + ' ' + e(p.source_line) + '</span>';
     return '<span class="ba-rl' + (thin ? ' thin' : '') + '">' + IC.read + ' ' + e(p.read_line || '') + (p.retry ? ', reading again on the next visit' : '') + '</span>';
   }
   function addHtml(id, p) {
