@@ -299,7 +299,9 @@
   function builtLine(b) {
     if (!b) return '';
     if (b.kind === 'role') return '<div class="az-bo role"><b>Built on:</b> <span>its role only, by your call (no signal yet)</span></div>';
-    return '<div class="az-bo"><b>Built on:</b> <span>' + e((b.label ? b.label + (b.date_label ? ', ' + b.date_label : '') + ': ' : '') + b.fact) + '</span>' + (b.url ? ' <a href="' + e(b.url) + '" target="_blank" rel="noopener">' + e(b.host || 'source') + '</a>' : '') + '</div>';
+    var one = function (x) { return '<span>' + e((x.label ? x.label + (x.date_label ? ', ' + x.date_label : '') + ': ' : '') + x.fact) + '</span>' + (x.url ? ' <a href="' + e(x.url) + '" target="_blank" rel="noopener">' + e(x.host || (x.kind === 'person' ? 'LinkedIn' : 'source')) + '</a>' : ''); };
+    // Drop BA: the account signal and, when the email carries it, the person's.
+    return '<div class="az-bo"><b>Built on:</b> ' + one(b) + (b.person ? ' <b style="margin-left:4px">and</b> ' + one(b.person) : '') + '</div>';
   }
   async function builtFor(id) { if (BUILT[id]) return BUILT[id]; var d = await call('az_built_get', { campaign_id: id }).catch(function () { return null; }); BUILT[id] = d && d.ok ? d : { email: {}, invite: {} }; return BUILT[id]; }
   if (typeof window._renderSampaignDrafts === 'function' && !window._renderSampaignDrafts._az) {
@@ -336,38 +338,7 @@
     return h;
   };
 
-  // ── AZ3: what each person posted on our topics, under them in the committee
-  var PS = {};
-  function decorateSeats() {
-    var dw = document.getElementById('ayDw'); if (!dw) return;
-    var id = dw._azId; if (!id || !PS[id] || !PS[id].on) return;
-    dw.querySelectorAll('.ay-seat[data-a]').forEach(function (box) {
-      if (box.querySelector('.az-ps')) return;
-      var nm = (box.querySelector('.ay-who b') || {}).textContent; if (!nm) return;
-      var aid = box.getAttribute('data-a');
-      var hit = Object.keys(PS[id].people || {}).map(function (k) { return PS[id].people[k]; }).find(function (x) { return x.name === nm && String(x.account_id) === aid; });
-      if (!hit || !hit.signals.length) return;
-      var s = hit.signals[0];
-      var w = box.querySelector('.ay-why');
-      var div = document.createElement('div'); div.className = 'az-ps';
-      div.innerHTML = '<span><b>Posted on ' + e(s.topic) + '</b>, ' + e(s.when) + ': ' + e(String(s.what).slice(0, 120)) + (s.url ? ' <a href="' + e(s.url) + '" target="_blank" rel="noopener" style="color:#7A2454">see</a>' : '') + '</span>';
-      if (w) w.parentNode.insertBefore(div, w.nextSibling);
-    });
-  }
-  if (typeof window.ayCommittees === 'function' && !window.ayCommittees._az) {
-    var origY = window.ayCommittees;
-    window.ayCommittees = async function (id) {
-      var r = await origY.apply(this, arguments);
-      try {
-        var dw = document.getElementById('ayDw'); if (dw) dw._azId = id;
-        if (!PS[id]) PS[id] = await call('az_person', { campaign_id: id }).catch(function () { return { on: false }; });
-        decorateSeats();
-        if (dw && !dw._azObs) { dw._azObs = new MutationObserver(function () { decorateSeats(); }); dw._azObs.observe(dw, { childList: true, subtree: true }); }
-      } catch (_e) {}
-      return r;
-    };
-    window.ayCommittees._az = true;
-  }
+  // AZ3's committee line is replaced by Drop BA (app-ba.js): person signals with Genuine, Not genuine and Add my own.
 
   // ── AZ6: cancelled and replaced emails out of sight, with a toggle ───────
   var SHOWC = {}, HIDC = {};
