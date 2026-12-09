@@ -1,4 +1,6 @@
 // Drop BB (11 Dec 2026): one review, and signals worth approving.
+// Drop BC (12 Dec 2026): the card says who checked a page SAM could not open,
+// how old the signal is past full strength, and when SAM first found it.
 // Review is the single queue. One card per account: the signal with its date
 // and source, the one or two people SAM writes to first with their own signal
 // and why SAM picked them, and the email for each with what it was built on.
@@ -34,7 +36,7 @@
       '.bb-g{display:inline-flex;align-items:center;gap:5px;font-weight:700}.bb-g i{width:8px;height:8px;border-radius:50%;background:#B8B0A8}.bb-g.strong i{background:#2E7D4F}.bb-g.medium i{background:#D9A21B}' +
       '.bb-fact{font-size:14px;line-height:1.45;font-weight:600;margin:6px 0 3px;color:var(--text)}.bb-why{font-size:12.5px;line-height:1.45;color:var(--text2)}.bb-why b{color:var(--text);font-weight:650}' +
       '.bb-src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;margin-top:5px}.bb-src a{display:inline-flex;align-items:center;gap:4px;color:#7A2454;font-weight:650;text-decoration:none}.bb-src a:hover{text-decoration:underline}.bb-chk{font-size:11px;font-weight:750;color:#8A6408;background:rgba(200,150,30,.14);padding:2px 8px;border-radius:99px}' +
-      '.bb-also{font-size:11.5px;color:var(--text2);margin-top:4px}' +
+      '.bb-also{font-size:11.5px;color:var(--text2);margin-top:4px}.bb-ok{font-size:11px;font-weight:750;color:#2E7D4F;background:rgba(46,125,79,.12);padding:2px 8px;border-radius:99px}' +
       '.bb-pp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}' +
       '.bb-p{border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:7px;min-width:0}.bb-ph{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.bb-ph b{font-size:14px}.bb-ph small{font-size:12px;color:var(--text2)}' +
       '.bb-pick{font-size:12.5px;line-height:1.4;color:var(--text)}.bb-pick span{color:var(--text2)}.bb-from{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text2)}' +
@@ -101,12 +103,12 @@
   // ── One card ─────────────────────────────────────────────────────────────
   function sigHtml(s) {
     if (!s) return '';
-    var check = s.listing || s.checked === 'blocked';
+    var check = s.check_yourself || (!s.check_line && (s.listing || s.checked === 'blocked'));
     return '<div class="bb-sig"><div class="bb-meta"><span class="bb-k">' + e(s.label || 'Signal') + '</span>' + (s.date_label ? '<span>' + e(s.date_label) + '</span>' : '') +
-      (s.grade ? '<span class="bb-g ' + e(s.grade) + '"><i></i>' + e(GL[s.grade] || s.grade) + '</span>' : '') + (s.by === 'rep' ? '<span>Yours</span>' : '') + '</div>' +
+      (s.grade ? '<span class="bb-g ' + e(s.grade) + '"><i></i>' + e(GL[s.grade] || s.grade) + '</span>' : '') + (s.by === 'rep' ? '<span>Yours</span>' : '') + (s.age_line ? '<span>' + e(s.age_line) + '</span>' : '') + (s.carried_line ? '<span>' + e(s.carried_line) + '</span>' : '') + '</div>' +
       '<div class="bb-fact">' + e(s.fact) + '</div>' + (s.why ? '<div class="bb-why"><b>Why it matters:</b> ' + e(s.why) + '</div>' : '') +
       '<div class="bb-src">' + (s.url ? '<a href="' + e(s.url) + '" target="_blank" rel="noopener">' + e(s.host || 'Source') + ' ' + IC.link + '</a>' : '') +
-      (s.board === 'own' ? '<small class="bb-from">Their own job board</small>' : '') + (check ? '<span class="bb-chk">Check it yourself</span>' : '') + '</div>' +
+      (s.board === 'own' && s.type === 'hiring' ? '<small class="bb-from">Their own job board</small>' : '') + (check ? '<span class="bb-chk" title="' + e(s.check_line || '') + '">Check it yourself</span>' : s.check_line ? '<span class="bb-ok">' + e(s.check_line) + '</span>' : '') + '</div>' +
       (s.also && s.also.length ? '<div class="bb-also">Also hiring: ' + s.also.map(function (x) { return '<a href="' + e(x.url) + '" target="_blank" rel="noopener" style="color:inherit">' + e(String(x.fact || '').replace(/^.*? is hiring (an? )?/i, '')) + '</a>' + (x.board === 'listing' ? ' (listing site)' : ''); }).join(', ') + '</div>' : '') + '</div>';
   }
   function personHtml(card, p, can) {
