@@ -37,7 +37,7 @@
       '.bd-sec{border:1px solid var(--border);border-radius:18px;padding:16px 16px 14px;margin-bottom:14px;background:var(--bg)}.bd-sec>h3{margin:0 0 2px;font-size:16px}.bd-sec>.sub{font-size:12.5px;color:var(--text2);margin-bottom:10px;line-height:1.45}' +
       '.bd-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--bd-brown);color:#E8B84B;font-size:12px;font-weight:800;margin-right:8px;vertical-align:1px}' +
       '.bd-sig{padding:11px 0;border-top:1px solid var(--border)}.bd-sig:first-of-type{border-top:0}.bd-sig .f{font-size:14px;font-weight:650;line-height:1.45}.bd-sig .m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--text2);margin-top:3px}.bd-sig .y{font-size:12.5px;color:var(--text2);line-height:1.45;margin-top:4px}' +
-      '.bd-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:750;padding:2px 8px;border-radius:99px;background:rgba(127,127,127,.1);color:var(--text2)}.bd-chip.used{background:linear-gradient(135deg,#B8860B,#E8B84B);color:var(--bd-brown)}.bd-chip.ok{background:rgba(46,125,79,.12);color:#2E7D4F}.bd-chip.chk{background:rgba(200,150,30,.16);color:#8A6408}.bd-chip.tag{background:rgba(122,36,84,.1);color:var(--bd-mul)}' +
+      '.bd-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:750;padding:2px 8px;border-radius:99px;background:rgba(127,127,127,.1);color:var(--text2)}.bd-chip.used{background:linear-gradient(135deg,#B8860B,#E8B84B);color:var(--bd-brown)}.bd-chip.ok{background:rgba(46,125,79,.12);color:#2E7D4F}.bd-chip.bdchk{background:rgba(200,150,30,.16);color:#8A6408}.bd-chip.tag{background:rgba(122,36,84,.1);color:var(--bd-mul)}' +
       '.bd-src{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:5px}.bd-src a{display:inline-flex;align-items:center;gap:3px;color:var(--bd-mul);font-weight:650;text-decoration:none}.bd-src a:hover{text-decoration:underline}.bd-src code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}' +
       '.bd-mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bd-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text)}.bd-btn:hover{border-color:var(--text2)}.bd-btn.go{border-color:transparent;background:linear-gradient(135deg,#B8860B,#E8B84B);color:var(--bd-brown)}.bd-btn.no{color:#A33A3A}.bd-btn.q{border-color:transparent;color:var(--bd-mul);padding:7px 4px}.bd-btn[disabled]{opacity:.45;pointer-events:none}' +
       '.bd-in{font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);box-sizing:border-box;width:100%}textarea.bd-in{min-height:170px;line-height:1.55;resize:vertical}' +
@@ -54,6 +54,7 @@
       '.bd-bar .t{font-size:13px;line-height:1.4;flex:1 1 220px}.bd-bar .bd-btn{border-color:rgba(243,233,214,.3);color:#F3E9D6}.bd-bar .bd-btn.go{color:var(--bd-brown);border-color:transparent;font-size:14px;padding:10px 16px}.bd-bar .bd-btn.no{color:#F2B8C6}' +
       '.bd-list{display:grid;gap:6px}.bd-li2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:13px}.bd-li2 small{color:var(--text2)}' +
       '.bd-samora{margin-top:6px;font-size:12px;color:var(--bd-mul);line-height:1.45}' +
+      '.bd-li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(10,102,194,.06);border:1px solid rgba(10,102,194,.22);font-size:13px;line-height:1.45;color:var(--text)}.bd-li span{flex:1 1 260px}' +
       '.bd-prog{display:flex;gap:9px;align-items:center;font-size:13.5px;line-height:1.45;color:var(--text);margin:-6px 0 16px;padding:9px 12px;border-radius:12px;background:rgba(200,150,30,.08);border:1px solid rgba(200,150,30,.3)}.bd-prog i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--bd-gold);animation:bdPulse 1.3s ease-in-out infinite}@keyframes bdPulse{0%,100%{opacity:.35}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.bd-prog i{animation:none}}' +
       '.bd-need{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(122,36,84,.35);background:rgba(122,36,84,.05)}.bd-need h4{margin:0 0 2px;font-size:13px;color:var(--bd-mul)}.bd-need .sub{font-size:12px;color:var(--text2);line-height:1.45}.bd-need .it{padding:9px 0;border-top:1px solid rgba(122,36,84,.18)}.bd-need .it:first-of-type{border-top:0}.bd-need .f{font-size:13.5px;font-weight:650;line-height:1.45}.bd-need .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}' +
       '.bd-skel{height:58px;border-radius:14px;background:linear-gradient(90deg,rgba(127,127,127,.08),rgba(127,127,127,.16),rgba(127,127,127,.08));background-size:200% 100%;animation:bdSk 1.2s infinite;margin-bottom:8px}@keyframes bdSk{0%{background-position:200% 0}100%{background-position:-200% 0}}' +
@@ -161,7 +162,7 @@
   }
   function sigHtml(sg, can) {
     var src = sg.sources && sg.sources.length ? '<div class="bd-src"><span>From ' + sg.sources.map(function (x) { return '<a href="' + e(x.url) + '" target="_blank" rel="noopener">' + e(x.name) + I.link + '</a>'; }).join(', ') + '</span></div>' : '';
-    var chk = sg.check ? '<div class="bd-src"><span class="bd-chip chk">' + e(sg.check) + '</span>' + (sg.closed || []).map(function (x) { return '<code>' + e(x.url) + '</code>'; }).join(' ') + '</div>' : '';
+    var chk = sg.check ? '<div class="bd-src"><span class="bd-chip bdchk">' + e(sg.check) + '</span>' + (sg.closed || []).map(function (x) { return '<code>' + e(x.url) + '</code>'; }).join(' ') + '</div>' : '';
     var meta = [sg.date_label || '', sg.age ? sg.age : '', sg.label || ''].filter(Boolean).map(e).join(' · ');
     var chips = (sg.used ? '<span class="bd-chip used">SAM wrote from this</span>' : '') + (sg.confirmed ? '<span class="bd-chip ok">' + e(sg.confirmed) + '</span>' : '') + (sg.checked_by ? '<span class="bd-chip ok">' + e(sg.checked_by) + '</span>' : '') + (sg.by === 'rep' ? '<span class="bd-chip tag">Yours</span>' : '');
     var acts = can ? '<div class="bd-mini">' + (sg.check ? '<button class="bd-btn" type="button" data-bdsig="confirm" data-id="' + e(sg.id) + '">I opened it: it is real</button>' : '') +
@@ -195,6 +196,7 @@
     };
     var s2 = '<div class="bd-sec"><h3><span class="bd-num">2</span>Who to talk to</h3><div class="sub">Everyone worth writing to, best first. SAM ticked the ones it would write to; tick or untick anyone.</div>' + pace +
       '<div class="bd-pp">' + rk.map(person).join('') + '</div>' +
+      (a.linkedin && a.linkedin.line ? '<div class="bd-li" data-bdli><span>' + e(a.linkedin.line) + '</span>' + (a.linkedin.can_read && (a.linkedin.unread || []).length ? '<button class="bd-btn" type="button" data-bd="li">Have my plugin read ' + ((a.linkedin.unread || []).length === 1 ? e(a.linkedin.unread[0].name || 'them') : 'the other ' + (a.linkedin.unread || []).length) + '</button>' : '') + '</div><div data-bdform="li"></div>' : '') +
       '<div class="bd-mini"><button class="bd-btn" type="button" data-bd="addp">Add someone</button><button class="bd-btn" type="button" data-bd="more">Find more people here</button></div><div data-bdform="p"></div></div>';
     var msgs = (a.people || []).map(function (p) {
       var em = p.email;
@@ -310,6 +312,14 @@
       return;
     }
     if (k === 'more2') { await act(id, 'bd_find_more', { confirm: true }, b); return; }
+    // Drop BG: the owner's plugin reads the profiles SAM has not read here, and the company page.
+    if (k === 'li') {
+      var lv = await call('bd_li_read', { campaign_id: id, account_id: s.aid }).catch(function () { return null; });
+      if (!lv || !lv.ok) { toast((lv && lv.error) || 'That did not work.', true); return; }
+      form(root.querySelector('[data-bdform="li"]'), '<div style="font-size:13px;line-height:1.5">' + e(lv.note) + '</div><div class="r">' + (lv.n ? '<button class="bd-btn go" type="button" data-bd="li2">Read them</button>' : '') + '<button class="bd-btn" type="button" data-bdcancel>Not now</button></div>');
+      return;
+    }
+    if (k === 'li2') { await act(id, 'bd_li_read', { confirm: true }, b); return; }
     var rv = b.getAttribute('data-bdreveal');
     if (rv) { var pr = await call('bd_reveal', { campaign_id: id, account_id: s.aid, contact_id: rv }).catch(function () { return null; }); if (!pr || !pr.ok) { toast((pr && pr.error) || 'That did not work.', true); return; } if (!pr.preview) { await act(id, 'bd_accounts', { kick: false }); return; } var hostR = b.closest('.bd-mini'); form(hostR, '<div style="font-size:13px">' + e(pr.note) + '</div><div class="r"><button class="bd-btn go" type="button" data-bdreveal2="' + e(rv) + '">Find it</button><button class="bd-btn q" type="button" data-bdcancel>Cancel</button></div>'); return; }
     var rv2 = b.getAttribute('data-bdreveal2'); if (rv2) { await act(id, 'bd_reveal', { contact_id: rv2, confirm: true }, b); return; }
