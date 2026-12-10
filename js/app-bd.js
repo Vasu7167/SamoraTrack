@@ -54,6 +54,8 @@
       '.bd-bar .t{font-size:13px;line-height:1.4;flex:1 1 220px}.bd-bar .bd-btn{border-color:rgba(243,233,214,.3);color:#F3E9D6}.bd-bar .bd-btn.go{color:var(--bd-brown);border-color:transparent;font-size:14px;padding:10px 16px}.bd-bar .bd-btn.no{color:#F2B8C6}' +
       '.bd-list{display:grid;gap:6px}.bd-li2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:13px}.bd-li2 small{color:var(--text2)}' +
       '.bd-samora{margin-top:6px;font-size:12px;color:var(--bd-mul);line-height:1.45}' +
+      '.bd-prog{display:flex;gap:9px;align-items:center;font-size:13.5px;line-height:1.45;color:var(--text);margin:-6px 0 16px;padding:9px 12px;border-radius:12px;background:rgba(200,150,30,.08);border:1px solid rgba(200,150,30,.3)}.bd-prog i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--bd-gold);animation:bdPulse 1.3s ease-in-out infinite}@keyframes bdPulse{0%,100%{opacity:.35}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.bd-prog i{animation:none}}' +
+      '.bd-need{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(122,36,84,.35);background:rgba(122,36,84,.05)}.bd-need h4{margin:0 0 2px;font-size:13px;color:var(--bd-mul)}.bd-need .sub{font-size:12px;color:var(--text2);line-height:1.45}.bd-need .it{padding:9px 0;border-top:1px solid rgba(122,36,84,.18)}.bd-need .it:first-of-type{border-top:0}.bd-need .f{font-size:13.5px;font-weight:650;line-height:1.45}.bd-need .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}' +
       '.bd-skel{height:58px;border-radius:14px;background:linear-gradient(90deg,rgba(127,127,127,.08),rgba(127,127,127,.16),rgba(127,127,127,.08));background-size:200% 100%;animation:bdSk 1.2s infinite;margin-bottom:8px}@keyframes bdSk{0%{background-position:200% 0}100%{background-position:-200% 0}}' +
       '@media (max-width:720px){.bd-row{grid-template-columns:minmax(0,1fr) 18px}.bd-row .w,.bd-row .p,.bd-row .s{grid-column:1}.bd-row svg{grid-row:1;grid-column:2}.bd-bar{margin:16px -8px 0;border-radius:14px 14px 0 0}.bd-bar .bd-btn{flex:1;justify-content:center}}';
     document.head.appendChild(st);
@@ -113,12 +115,14 @@
   var PT = {};
   function poll(id) {
     clearInterval(PT[id]);
+    var n = 0;
     PT[id] = setInterval(function () {
       var pg = page(); if (!pg || window._sampOpenId !== id || !pg.querySelector('.bd[data-bd="' + id + '"]')) { clearInterval(PT[id]); return; }
       if (document.hidden || busy()) return;
       var s = S[id];
+      n++; if (!(s && s.d && s.d.progress) && n % 5) return;
       load(id, { kick: false, aid: s.aid }).then(function (d) { if (d && d.ok && d.on && !busy()) { var y = getY(); render(id); setY(y); } });
-    }, 30000);
+    }, 6000);
   }
   function busy() { var a = document.activeElement; return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'))) || !!document.querySelector('.bd-form'); }
 
@@ -131,6 +135,7 @@
       '<div class="bd-head"><h2>' + e(s.aid && s.acct ? s.acct.account : d.campaign.name) + '</h2>' + sw + '</div>';
     var body = s.aid && s.acct ? acctHtml(id, s.acct, d) : (
       '<div class="bd-line" data-bdline>' + e(d.line) + '</div>' +
+      (d.progress ? '<div class="bd-prog" data-bdprog role="status"><i></i><span>' + e(d.progress) + '</span></div>' : '') +
       '<div class="bd-tabs" role="tablist">' + [['accounts', 'Accounts'], ['sent', 'Sent and replies'], ['setup', 'Setup']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (s.tab === t[0]) + '" class="' + (s.tab === t[0] ? 'on' : '') + '" data-bdtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (s.tab === 'sent' ? sentHtml(s) : s.tab === 'setup' ? setupHtml(s) : listHtml(id, d)));
     pg.innerHTML = '<div class="bd" data-bd="' + e(id) + '">' + head + body + '</div>';
@@ -164,11 +169,19 @@
       (sg.by !== 'rep' ? '<button class="bd-btn q" type="button" data-bdsig="not" data-id="' + e(sg.id) + '">Not right</button>' : '') + '</div>' : '';
     return '<div class="bd-sig"><div class="f">' + e(sg.fact) + '</div><div class="m">' + meta + ' ' + chips + '</div>' + (sg.why ? '<div class="y">Why it matters: ' + e(sg.why) + '</div>' : '') + src + chk + acts + '</div>';
   }
+  // Drop BE (BE9): SAM could not say why a signal matters to them, twice. Samora writes it; the rep never sees the box.
+  function needHtml(a, d) {
+    var L = d.viewer === 'samora' ? (a.needs_reason || []) : [];
+    if (!L.length) return '';
+    return '<div class="bd-need" data-bdneedbox><h4>Needs a reason (' + L.length + ')</h4><div class="sub">SAM could not say why ' + (L.length === 1 ? 'this matters' : 'these matter') + ' to them, so the rep does not see ' + (L.length === 1 ? 'it' : 'them') + ' yet. Write one sentence: what it changes for them, with a word from the news.</div>' +
+      L.map(function (x) { return '<div class="it"><div class="f">' + e(x.fact) + '</div><div style="font-size:12px;color:var(--text2)">' + e([x.label, x.date_label].filter(Boolean).join(' · ')) + '</div><div class="r"><input class="bd-in" style="flex:1 1 280px" placeholder="Why it matters to them" data-bdneedin="' + e(x.id) + '"><button class="bd-btn go" type="button" data-bdneed="' + e(x.id) + '">Save the reason</button></div></div>'; }).join('') + '</div>';
+  }
   function acctHtml(id, a, d) {
     var can = true;
     var sigs = (a.signals || []);
     var s1 = '<div class="bd-sec"><h3><span class="bd-num">1</span>What is happening at ' + e(a.account) + '</h3><div class="sub">Every live signal, newest first. SAM writes from the newest one that matters to them.</div>' +
       (sigs.length ? sigs.map(function (sg) { return sigHtml(sg, can); }).join('') : '<div class="bd-wait">' + I.clock + '<span>' + e(a.wait || 'Nothing new yet.') + '</span></div>') +
+      needHtml(a, d) +
       '<div class="bd-mini"><button class="bd-btn" type="button" data-bd="addsig">Add one I know</button></div><div data-bdform="sig"></div>' +
       (a.skipped && a.skipped.line ? '<details class="bd-sk"><summary>Why SAM skipped others</summary><div style="margin-top:6px">' + e(a.skipped.line) + '</div><ul>' + a.skipped.items.map(function (x) { return '<li>' + e(x.fact) + (x.date_label ? ' (' + e(x.date_label) + ')' : '') + ': <b>' + e(x.why) + '</b></li>'; }).join('') + '</ul></details>' : '') + '</div>';
     var rk = a.ranked || [];
@@ -261,6 +274,18 @@
     var aid = b.getAttribute('data-bdacct'); if (aid) { b.style.opacity = '.6'; await bdOpen(id, aid); return; }
     if (b.hasAttribute('data-bdtick')) { var on = !!b.checked; b.disabled = true; var xr = await act(id, 'bd_tick', { contact_id: b.getAttribute('data-bdtick'), on: on }); if (!xr || !xr.ok) { b.checked = !on; b.disabled = false; } return; }
     var pc = b.getAttribute('data-bdpace'); if (pc) { await act(id, 'bd_pace', { pace: pc }, b); return; }
+    var nd = b.getAttribute('data-bdneed');
+    if (nd) {
+      var inN = root.querySelector('[data-bdneedin="' + nd + '"]'), wN = inN ? inN.value.trim() : '';
+      if (wN.length < 12) { toast('Write the reason in a sentence first.', true); if (inN) inN.focus(); return; }
+      b.disabled = true;
+      var xN = await call('be_why', { campaign_id: id, account_id: s.aid, signal_id: nd, why: wN }).catch(function () { return null; });
+      b.disabled = false;
+      if (!xN || !xN.ok) { toast((xN && xN.error) || 'That did not work. Try again.', true); return; }
+      toast(xN.note || 'Saved.');
+      await load(id, { kick: false, aid: s.aid }); var yN = getY(); render(id); setY(yN);
+      return;
+    }
     var sg = b.getAttribute('data-bdsig');
     if (sg === 'not') {
       var box0 = b.closest('.bd-sig').querySelector('.bd-mini');
