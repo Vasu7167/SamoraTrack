@@ -201,10 +201,12 @@
     var msgs = (a.people || []).map(function (p) {
       var em = p.email;
       var b = p.built || {};
-      var built = b.fact ? '<div class="bd-on">Built on: ' + (b.url ? '<a href="' + e(b.url) + '" target="_blank" rel="noopener">' + e(b.fact) + '</a>' : e(b.fact)) + (b.person && b.person.fact ? '. And their own: ' + e(b.person.fact) : '') + '<br><b>Why this opening:</b> ' + e(b.why || 'It is the newest thing at ' + a.account + ' that touches their work.') + '</div>' : '';
+      // Drop BJ: one line says which kind of first email this is, then why.
+      var built = b.kind_line ? '<div class="bd-on">' + e(b.kind_line) + (b.url && b.bj_kind !== 'industry' ? ' <a href="' + e(b.url) + '" target="_blank" rel="noopener">Read it</a>' : '') + (b.person && b.person.fact ? ' And their own: ' + e(b.person.fact) : '') + '<br><b>Why this opening:</b> ' + e(b.why || 'It is the newest thing at ' + a.account + ' that touches their work.') + '</div>'
+        : b.fact ? '<div class="bd-on">Built on: ' + (b.url ? '<a href="' + e(b.url) + '" target="_blank" rel="noopener">' + e(b.fact) + '</a>' : e(b.fact)) + (b.person && b.person.fact ? '. And their own: ' + e(b.person.fact) : '') + '<br><b>Why this opening:</b> ' + e(b.why || 'It is the newest thing at ' + a.account + ' that touches their work.') + '</div>' : '';
       var edit = em && ['draft', 'pending'].indexOf(em.status) >= 0;
       var emH = em ? '<div class="bd-em" data-bdem="' + e(p.contact_id) + '"><div class="s">' + e(em.subject) + '</div>' + String(em.body || '').replace(/<script[\s\S]*?<\/script>/gi, '') + '</div>' : '<div class="bd-wait">' + I.clock + '<span>' + e(p.hold ? p.hold.why : p.has_email ? 'SAM is writing ' + p.first_name + '\'s email.' : 'Waiting for ' + p.first_name + '\'s email address.') + '</span></div>';
-      var note = p.note && p.note.text ? '<div class="bd-li"><span>LinkedIn note: </span>' + e(p.note.text) + '</div>' : '';
+      var note = p.note && p.note.text ? '<div class="bd-li"><span>LinkedIn note: </span>' + e(p.note.text) + '</div>' : p.note_coming ? '<div class="bd-li bd-li-wait"><span>LinkedIn note: SAM is writing it.</span></div>' : '';
       return '<div class="bd-msg"><div class="h"><b>To ' + e(p.name) + '</b><small>' + e(p.title) + (p.wave === 'later' ? ' · goes later' : '') + (em && em.status === 'sent' ? ' · sent' : em && em.status === 'pending' ? ' · queued' : '') + '</small></div>' + emH + note + built +
         (edit ? '<div class="bd-mini"><button class="bd-btn" type="button" data-bdedit="' + e(p.contact_id) + '">Change the words</button>' + (em.status === 'draft' ? '<button class="bd-btn" type="button" data-bdre="' + e(p.contact_id) + '">Write it again</button>' : '') + '</div><div data-bdform="m' + e(p.contact_id) + '"></div>' : '') + '</div>';
     }).join('');
