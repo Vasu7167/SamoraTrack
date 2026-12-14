@@ -94,6 +94,11 @@
       '.ws-b.sure{background:var(--amber);border-color:var(--amber);color:#fff}',
       '.ws-b.ghost{border-color:transparent;background:none;color:var(--text3)}',
       '.ws-b.ghost:hover{color:var(--coral)}',
+      '.ws-fixl{grid-column:2 / 4;font-size:12px;line-height:1.5;color:var(--text2);margin-top:2px}.ws-fixl b{color:var(--text);font-weight:700;word-break:break-all}',
+      '.ws-grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--amber);border-radius:10px;background:color-mix(in srgb,var(--amber) 8%,var(--bg))}',
+      '.ws-grp div{flex:1 1 260px;font-size:12.5px;line-height:1.5;color:var(--text)}.ws-grp div b{font-weight:700}',
+      '@media (max-width:600px){.ws-it .ws-chips{grid-column:2;justify-self:start}.ws-fixl{grid-column:1 / 3}}',
+      '.ws-may{font-size:10.5px;font-weight:700;color:var(--amber);border:1px solid var(--amber);border-radius:6px;padding:1px 6px;white-space:nowrap}',
       '.ws-b:disabled{opacity:.55;cursor:default}',
       '.ws-tag{font-size:10.5px;font-weight:700;color:var(--text3);border:1px solid var(--border);border-radius:6px;padding:1px 6px;white-space:nowrap}',
       '.ws-ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}',
@@ -224,12 +229,12 @@
       if (sm.hold) parts.push(sm.hold + ' need' + (sm.hold === 1 ? 's' : '') + ' you');
       if (sm.block) parts.push(sm.block + ' will not send');
       html += '<div class="ws-head">' + e(parts.join(', ')) + '</div>' +
-        '<div class="ws-sub">' + (sm.hold ? 'Held emails wait for ' + (own ? 'you' : 'the owner') + ' and go once fixed or released. ' : '') + (sm.block ? 'Blocked ones never go: the address would bounce or must not be emailed.' : '') + '</div>';
+        '<div class="ws-sub">' + (sm.hold ? 'These wait for ' + (own ? 'you' : 'the owner') + ': fix the address in one click, or send as it is. Nothing goes until then. ' : '') + (sm.block ? 'Blocked ones never go: the address would bounce or must not be emailed.' : '') + '</div>';
     }
     if (!folded) {
       html += '<div class="ws-stats" role="group" aria-label="Emails by result">' +
         '<div class="ws-st g"><b>' + sm.ready + '</b><span>Ready</span></div>' +
-        (sm.hold ? '<button type="button" class="ws-st a' + (f === 'hold' ? ' on' : '') + '" data-ws="filter" data-v="hold" aria-pressed="' + (f === 'hold') + '"><b>' + sm.hold + '</b><span>Held for ' + (own ? 'you' : 'the owner') + '</span></button>' : '<div class="ws-st a"><b>0</b><span>Held</span></div>') +
+        (sm.hold ? '<button type="button" class="ws-st a' + (f === 'hold' ? ' on' : '') + '" data-ws="filter" data-v="hold" aria-pressed="' + (f === 'hold') + '"><b>' + sm.hold + '</b><span>Waiting for ' + (own ? 'you' : 'the owner') + '</span></button>' : '<div class="ws-st a"><b>0</b><span>Held</span></div>') +
         (sm.block ? '<button type="button" class="ws-st c' + (f === 'block' ? ' on' : '') + '" data-ws="filter" data-v="block" aria-pressed="' + (f === 'block') + '"><b>' + sm.block + '</b><span>Will not send</span></button>' : '<div class="ws-st c"><b>0</b><span>Blocked</span></div>') +
         '</div>' +
         '<div class="ws-bar" aria-hidden="true"><i class="g" style="width:' + (sm.ready / sm.total * 100) + '%"></i><i class="a" style="width:' + (sm.hold / sm.total * 100) + '%"></i><i class="c" style="width:' + (sm.block / sm.total * 100) + '%"></i></div>';
@@ -241,7 +246,12 @@
       }
       var rows = (d.rows || []).filter(function (r) { return r.verdict === f; });
       if (rows.length) {
-        html += '<div class="ws-sec">' + (f === 'hold' ? 'Held for ' + (own ? 'you' : 'the owner') : 'Will not send') + '</div><div class="ws-list">' + rows.slice(0, 60).map(function (r) { return item(r, own, k); }).join('') +
+        html += '<div class="ws-sec">' + (f === 'hold' ? 'Waiting for ' + (own ? 'you' : 'the owner') : 'Will not send') + '</div>';
+        if (f === 'hold') html += groups(rows).map(function (g) {
+          return '<div class="ws-grp" data-grp="' + e(g.domain) + '"><div><b>' + g.ids.length + ' ' + e(g.company || g.domain) + ' addresses may bounce.</b> Everyone you have emailed there uses ' + e(g.pattern) + (g.example ? ' (like ' + e(g.example) + ')' : '') + '; these do not. SAM can rewrite them that way.</div>' +
+            (own ? '<button type="button" class="ws-b gold" data-ws="use-all" data-ids="' + e(g.ids.join(',')) + '">Use ' + e(g.pattern) + ' for all ' + g.ids.length + '</button>' : '') + '</div>';
+        }).join('');
+        html += '<div class="ws-list">' + rows.slice(0, 60).map(function (r) { return item(r, own, k); }).join('') +
           (rows.length > 60 ? '<div class="ws-note">And ' + (rows.length - 60) + ' more like these.</div>' : '') + '</div>';
       }
       var risky = (d.rows || []).filter(function (r) { return r.trust && r.trust.tier === 'risky' && r.verdict !== 'block'; }).length;
@@ -259,27 +269,52 @@
     if (!box._wsWired) { box._wsWired = true; box.addEventListener('click', onCardClick); }
   }
 
+  // Drop BK: what a risky address means, in plain words, and what to do about it.
+  function firstName(r) { return String(r.name || '').trim().split(/\s+/)[0] || 'them'; }
+  function coName(r, dom) { return r.company || dom || 'this company'; }
+  function riskWords(r) {
+    var t = r.trust || {}, f = t.fix || null, em = String(r.email || ''), loc = em.split('@')[0], dom = em.split('@')[1] || '';
+    if (t.code === 'pattern' && f) {
+      return 'Everyone you have emailed at ' + coName(r, f.domain) + ' (' + f.people + ') has an address like ' + (f.example || f.pattern + '@' + f.domain) + '. ' +
+        'This one is written differently, so it may not exist. A bounce makes your other emails more likely to land in spam.';
+    }
+    if (t.code === 'role') return loc + '@ is a shared team inbox, not ' + firstName(r) + '’s own. These rarely get a reply.';
+    if (t.code === 'catch_all') return t.reason.replace(/^([^ ]+) bounced/, '$1 bounced').replace(': it may accept everything and bounce later.', '. It may take this one now and bounce it later.');
+    if (t.code === 'low_confidence') return t.reason.replace(' was unsure about this address', ' was not sure this address is right');
+    if (t.code === 'no_mx') return dom + ' does not list a mail server, so this may not arrive.';
+    return t.reason || 'This address might bounce.';
+  }
+  function groups(rows) {
+    var by = {};
+    rows.forEach(function (r) { var f = r.trust && r.trust.fix; if (r.verdict === 'hold' && !(r.issues || []).length && f && f.email) { var g = by[f.domain] = by[f.domain] || { domain: f.domain, pattern: f.pattern, example: f.example, people: f.people, company: r.company, ids: [] }; g.ids.push(r.id); } });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.ids.length > 1; });
+  }
+
   function item(r, own, k) {
     var iss = r.issues || [], t = r.trust || null;
-    var first = iss.length ? iss[0].text : (t ? (r.verdict === 'block' ? t.reason : 'Risky address: ' + t.reason) : 'Needs a look.');
+    var first = iss.length ? iss[0].text : (t ? (r.verdict === 'block' ? t.reason : riskWords(r)) : 'Needs a look.');
+    var fix = !iss.length && r.verdict === 'hold' && t && t.fix && t.fix.email ? t.fix : null;
     var second = iss.length > 1 ? iss.slice(1).map(function (i) { return i.text; }).join(' ') : '';
     if (iss.length && t && (t.tier === 'risky' || (r.verdict === 'block' && t.tier === 'invalid'))) second = (second ? second + ' ' : '') + 'Address: ' + t.reason;
-    var stTag = r.status === 'draft' ? 'Draft' : r.status === 'held' ? 'Held' : r.status === 'blocked' ? 'Blocked' : 'Queued';
+    var stTag = r.status === 'draft' ? 'Draft' : r.verdict === 'hold' ? 'Waiting for you' : r.status === 'blocked' ? 'Blocked' : 'Queued';
     var acts = '';
     if (own) {
       if (r.verdict === 'hold') {
-        acts += '<button type="button" class="ws-b" data-ws="open" data-id="' + e(r.id) + '">' + (iss.length ? 'Fix the email' : 'Open') + '</button>';
+        if (fix) acts += '<button type="button" class="ws-b gold" data-ws="use" data-id="' + e(r.id) + '">Use ' + e(fix.email) + '</button>';
+        else acts += '<button type="button" class="ws-b" data-ws="open" data-id="' + e(r.id) + '">' + (iss.length ? 'Fix the email' : 'Open') + '</button>';
         acts += S.sure[k + '|' + r.id]
-          ? '<button type="button" class="ws-b sure" data-ws="go" data-id="' + e(r.id) + '">Yes, send it</button><button type="button" class="ws-b ghost" data-ws="no" data-id="' + e(r.id) + '">Keep it held</button>'
-          : '<button type="button" class="ws-b warn" data-ws="send" data-id="' + e(r.id) + '">Send anyway</button>';
+          ? '<button type="button" class="ws-b sure" data-ws="go" data-id="' + e(r.id) + '">Yes, send to ' + e(r.email || 'this address') + '</button><button type="button" class="ws-b ghost" data-ws="no" data-id="' + e(r.id) + '">Keep it waiting</button>'
+          : '<button type="button" class="ws-b warn" data-ws="send" data-id="' + e(r.id) + '">' + (fix ? 'Keep ' + e(String(r.email || '').split('@')[0]) + '@ and send' : 'Send anyway') + '</button>';
+        if (fix) acts += '<button type="button" class="ws-b ghost" data-ws="open" data-id="' + e(r.id) + '" style="color:var(--text2)">See the email</button>';
       }
       acts += '<button type="button" class="ws-b ghost" data-ws="remove" data-id="' + e(r.id) + '">Remove</button>';
     }
     return '<div class="ws-it ' + (r.verdict === 'hold' ? 'a' : 'c') + '" data-row="' + e(r.id) + '">' +
       '<span class="ws-av" aria-hidden="true">' + e(initial(r)) + '</span>' +
       '<span style="min-width:0"><span class="ws-nm" style="display:block">' + e(r.name || r.email || 'No name') + (r.company ? '<span style="font-weight:400;color:var(--text3)"> · ' + e(r.company) + '</span>' : '') + '</span><span class="ws-em" style="display:block">' + e(r.email || 'No email address') + '</span></span>' +
-      '<span style="display:flex;gap:8px;align-items:center">' + tierBadge(t) + '<span class="ws-tag">' + stTag + '</span></span>' +
+      '<span class="ws-chips" style="display:flex;gap:8px;align-items:center">' + (r.verdict === 'hold' && t && t.tier === 'risky' && !iss.length ? '<span class="ws-may">May bounce</span>' : tierBadge(t)) + (stTag === 'Waiting for you' ? '' : '<span class="ws-tag">' + stTag + '</span>') + '</span>' +
       '<div class="ws-why">' + e(first) + '</div>' +
+      (fix ? '<div class="ws-fixl">Written the ' + e(coName(r, fix.domain)) + ' way, it would be <b>' + e(fix.email) + '</b>.</div>' : '') +
       (second ? '<div class="ws-why2">' + e(second) + '</div>' : '') +
       (r.english && r.english.body ? '<details class="ws-why2 ws-en"><summary style="cursor:pointer;font-weight:600;color:var(--text2)">Read it in English' + (r.english.state === 'stale' ? ' (out of date)' : '') + '</summary><div style="margin-top:6px;white-space:pre-wrap;color:var(--text2)">' + (r.english.subject ? '<b>' + e(r.english.subject) + '</b>\n' : '') + e(r.english.body) + '</div></details>' : '') +
       (acts ? '<div class="ws-acts">' + acts + '</div>' : '') +
@@ -303,6 +338,16 @@
     if (a === 'all') { S.sure[k + '|all'] = 1; repaint(cx); return; }
     if (a === 'all-no') { delete S.sure[k + '|all']; repaint(cx); return; }
     if (a === 'open') { openEmail(id); return; }
+    if (a === 'use' || a === 'use-all') {
+      var uids = a === 'use' ? [id] : String(b.getAttribute('data-ids') || '').split(',').filter(Boolean);
+      b.disabled = true; var wasU = b.textContent; b.textContent = 'Changing…';
+      var ru = await call('use_suggested_email', { send_ids: uids });
+      if (!ru.ok) { b.disabled = false; b.textContent = wasU; toast(ru.error || 'Could not change the address.'); return; }
+      var ch = ru.changed || [], sk = ru.skipped || [];
+      toast(ch.length === 1 ? 'Now going to ' + ch[0].to + '. It goes at its time.' : ch.length ? ch.length + ' addresses changed. Each email goes at its time.' : (sk[0] && sk[0].why) || 'Nothing changed.');
+      if (ch.length && sk.length) setTimeout(function () { toast(sk.length + ' kept as they were: ' + sk[0].why); }, 2600);
+      await window.wsRenderCheck(cx.cid, cx.launch, d.isOwner); reloadQueue(cx.cid); return;
+    }
     if (a === 'go' || a === 'all-go') {
       var ids = a === 'go' ? [id] : (d.rows || []).filter(function (r) { return r.verdict === 'hold'; }).map(function (r) { return r.id; });
       b.disabled = true; b.textContent = 'Releasing…';
