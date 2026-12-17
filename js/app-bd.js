@@ -63,6 +63,10 @@
   })();
 
   var S = {}; // campaign id -> { d, tab, aid, acct, sent, setup }
+  // Drop BL P1: the same tabs as every SAMpaign. Sequence, Replies, Overview and Insights are the standard pages.
+  var BD_TABS = [['accounts', 'Accounts'], ['people', 'People'], ['sequence', 'Sequence'], ['replies', 'Replies'], ['overview', 'Overview'], ['insights', 'Insights']];
+  var CLASSIC = { sequence: 1, replies: 1, overview: 1, insights: 1, queue: 1, trend: 1 };
+  window._bdTabs = BD_TABS;
   var OFF = {};
   function names(list) { list = (list || []).filter(Boolean); return list.length <= 2 ? list.join(' and ') : list.slice(0, 2).join(', ') + ' and ' + (list.length - 2 === 1 ? '1 other' : (list.length - 2) + ' others'); }
   // The app scrolls the body, not the window: keep the rep's place in whichever scrolls.
@@ -86,6 +90,7 @@
   var origOpen = window.openSampaignDetail;
   window.openSampaignDetail = function (id, tab, filter) {
     if (!id || OFF[id] || typeof origOpen !== 'function') return origOpen && origOpen.apply(this, arguments);
+    if (tab && CLASSIC[tab] && tab !== 'overview') { window._bdClassicId = id; return origOpen.apply(this, arguments); }
     var args = arguments, self = this;
     return bdOpen(id, null).then(function (ok) { if (!ok) return origOpen.apply(self, args); });
   };
@@ -105,6 +110,8 @@
     return true;
   }
   window.bdOpen = bdOpen;
+  window.bdIsOn = function (id) { return !!(id && S[id] && S[id].d && S[id].d.on && !OFF[id]); };
+  window.bdOpenTab = function (id, tab) { var s = S[id] = S[id] || { tab: 'accounts' }; s.tab = tab === 'people' ? 'people' : 'accounts'; if (tab === 'people') s.people = null; s.aid = null; s.acct = null; return bdOpen(id, null); };
   window.bdOpenPeople = function (id) { return bdOpen(id, null).then(function (ok) { if (ok && S[id]) { S[id].tab = 'people'; S[id].people = null; render(id); place(id); } return ok; }); };
   // Old links open the same screen, at the right account.
   function route(name) {
@@ -129,8 +136,10 @@
   function busy() { var a = document.activeElement; return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'))) || !!document.querySelector('.bd-form'); }
 
   // ── Rendering ─────────────────────────────────────────────────────────────
+  function classic(id, tab) { window._bdClassicId = id; try { origOpen(id, tab); } catch (_e) {} }
   function render(id) {
     var pg = page(), s = S[id]; if (!pg || !s || !s.d) return;
+    if (s.tab === 'sent' || s.tab === 'setup' || CLASSIC[s.tab]) s.tab = 'accounts';
     var d = s.d;
     var sw = d.can_samora ? '<span class="bd-sw' + (d.viewer === 'samora' ? ' on' : '') + '" role="switch" tabindex="0" aria-checked="' + (d.viewer === 'samora') + '" data-bd="view"><i></i>Samora view</span>' : '';
     var head = '<button class="bd-back" type="button" data-bd="' + (s.aid ? 'list' : 'home') + '">' + I.back + (s.aid ? 'All accounts' : 'All SAMpaigns') + '</button>' +
@@ -138,7 +147,7 @@
     var body = s.aid && s.acct ? acctHtml(id, s.acct, d) : (
       '<div class="bd-line" data-bdline>' + e(d.line) + '</div>' +
       (d.progress ? '<div class="bd-prog" data-bdprog role="status"><i></i><span>' + e(d.progress) + '</span></div>' : '') +
-      '<div class="bd-tabs" role="tablist">' + [['accounts', 'Accounts'], ['people', 'People'], ['sent', 'Sent and replies'], ['setup', 'Setup']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (s.tab === t[0]) + '" class="' + (s.tab === t[0] ? 'on' : '') + '" data-bdtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="bd-tabs" role="tablist">' + BD_TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (s.tab === t[0]) + '" class="' + (s.tab === t[0] ? 'on' : '') + '" data-bdtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (s.tab === 'people' && window._blPeopleHtml ? window._blPeopleHtml(id, s, d) : s.tab === 'sent' ? sentHtml(s) : s.tab === 'setup' ? setupHtml(s) : listHtml(id, d)));
     pg.innerHTML = '<div class="bd" data-bd="' + e(id) + '">' + head + body + '</div>';
     if (s.tab === 'sent' && !s.sent) call('bd_sent', { campaign_id: id }).then(function (x) { s.sent = x || { ok: false }; render(id); });
@@ -277,7 +286,7 @@
     if (k === 'home') { clearInterval(PT[id]); S[id].aid = null; try { sessionStorage.removeItem('bd_place'); } catch (_e) {} if (typeof window.sampBackToList === 'function') window.sampBackToList(); return; }
     if (k === 'list') { s.aid = null; s.acct = null; render(id); setY(0); place(id); load(id, { kick: false }).then(function () { if (!s.aid) render(id); }); return; }
     if (k === 'view') { VIEW = s.d.viewer === 'samora' ? 'rep' : 'samora'; await load(id, { kick: false, aid: s.aid }); render(id); return; }
-    var t = b.getAttribute('data-bdtab'); if (t) { s.tab = t; if (t === 'sent') s.sent = null; if (t === 'people') s.people = null; render(id); place(id); return; }
+    var t = b.getAttribute('data-bdtab'); if (t && CLASSIC[t]) { clearInterval(PT[id]); classic(id, t); return; } if (t) { s.tab = t; if (t === 'sent') s.sent = null; if (t === 'people') s.people = null; render(id); place(id); return; }
     var aid = b.getAttribute('data-bdacct'); if (aid) { b.style.opacity = '.6'; await bdOpen(id, aid); return; }
     if (b.hasAttribute('data-bdtick')) { var on = !!b.checked; b.disabled = true; var xr = await act(id, 'bd_tick', { contact_id: b.getAttribute('data-bdtick'), on: on }); if (!xr || !xr.ok) { b.checked = !on; b.disabled = false; } return; }
     var pc = b.getAttribute('data-bdpace'); if (pc) { await act(id, 'bd_pace', { pace: pc }, b); return; }

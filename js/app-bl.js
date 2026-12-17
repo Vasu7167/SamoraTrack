@@ -146,6 +146,27 @@
     if (T.data) T.data.items = (T.data.items || []).filter(function (it) { return it.campaign_id !== cid; });
     draw();
   });
+
+  // ── Drop BL P1: one tab bar on both pages of a one-review SAMpaign ──────────────
+  (function tabs() {
+    if (typeof _renderSampTabs !== 'function' || _renderSampTabs._bl) return;
+    var orig = _renderSampTabs;
+    _renderSampTabs = function (id) {
+      var on = typeof window.bdIsOn === 'function' && window.bdIsOn(id);
+      if (!on) return orig.apply(this, arguments);
+      var el = document.getElementById('sampTabs_' + id); if (!el) return;
+      var o = (window._sampOv || {})[id];
+      var nDraft = o && o.ok ? (o.waves || []).reduce(function (a, w) { return a + (w.draft || 0); }, 0) : 0;
+      var nRep = o && o.ok ? (o.replies || []).filter(function (r) { return r.status === 'replied' || r.status === 'opted_out'; }).length : 0;
+      el.innerHTML = (window._bdTabs || []).map(function (t) {
+        var cur = window._sampTab === t[0];
+        var badge = t[0] === 'sequence' && nDraft ? '<small class="hot">' + nDraft + ' to review</small>' : t[0] === 'replies' && nRep ? '<small>' + nRep + '</small>' : '';
+        var act = t[0] === 'accounts' || t[0] === 'people' ? 'bdOpenTab(\'' + e(id) + '\',\'' + t[0] + '\')' : 'setSampTab(\'' + e(id) + '\',\'' + t[0] + '\')';
+        return '<button type="button" role="tab" aria-selected="' + cur + '" class="' + (cur ? 'on' : '') + '" onclick="' + act + '">' + e(t[1]) + badge + '</button>';
+      }).join('');
+    };
+    _renderSampTabs._bl = true;
+  })();
   (function wrap() {
     if (typeof renderToday !== 'function' || renderToday._bl) return;
     var orig = renderToday;

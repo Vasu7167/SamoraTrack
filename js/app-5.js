@@ -3240,10 +3240,11 @@ async function g24Handle(key, quiet) {
     return grp;
   }
   if (s.do === 'review') {
-    var g2 = { campaign_id: c.id, campaign_name: c.name, launch: s.launch };
-    _g24Set(key, { phase: 'ready', cta: 'Review and approve', groups: [g2] });
-    if (!quiet) g24Review([g2], key);
-    return g2;
+    // Drop BL P1: first emails and follow-ups together, so the count is what the review shows.
+    var gs = (s.launches && s.launches.length ? s.launches : [s.launch]).map(function (l) { return { campaign_id: c.id, campaign_name: c.name, launch: l }; });
+    _g24Set(key, { phase: 'ready', cta: 'Review and approve', groups: gs });
+    if (!quiet) g24Review(gs, key);
+    return gs.length === 1 ? gs[0] : gs;
   }
   if (s.do === 'li_write') {
     var r2 = await _g24WriteLi(c.id, s.kind, msg);
@@ -3328,7 +3329,7 @@ async function g24HandleAll() {
   var items = _g24Items().filter(function (x) { return x.sam && !x.sam.manual && (x.tone === 'do' || x.tone === 'risk') && !(window._g24.st[x.key] && ['done', 'ready'].indexOf(window._g24.st[x.key].phase) !== -1); });
   var ooo = _g24OwnOoo();
   var groups = [], li = [];
-  for (var a = 0; a < items.length; a++) { var r = await g24Handle(items[a].key, true); if (r && r.li !== undefined) li.push(r); else if (r) groups.push(r); }
+  for (var a = 0; a < items.length; a++) { var r = await g24Handle(items[a].key, true); if (r && r.li !== undefined) li.push(r); else if (Array.isArray(r)) r.forEach(function (g) { groups.push(g); }); else if (r) groups.push(r); }
   for (var b = 0; b < ooo.length; b++) { var r2 = await g24HandleOoo(ooo[b].i, true); if (r2) groups.push(r2); }
   // Already ready from an earlier click.
   Object.keys(window._g24.st).forEach(function (k) { var st = window._g24.st[k]; if (st.phase === 'ready' && st.groups) st.groups.forEach(function (g) { if (!groups.some(function (x) { return x.campaign_id === g.campaign_id && x.launch === g.launch && String(x.contact_ids || '') === String(g.contact_ids || ''); })) groups.push(g); }); });
@@ -3380,7 +3381,7 @@ function _g24RvRender() {
     total += g.rows.length;
     var label = g.ooo ? 'Welcome back' : _spWave(g.launch);
     var head = '<div class="g24-rg"><div><b>' + esc(g.campaign_name || 'SAMpaign') + '</b><span>' + esc(label) + ' · ' + _g24Pl(g.rows.length, 'email') + '</span></div><small>' + esc(_g24PlanText(g)) + '</small></div>';
-    if (!g.rows.length) return head + '<div class="g24-empty">Nothing waiting here any more.</div>';
+    if (!g.rows.length) return R.groups.length > 1 ? '' : head + '<div class="g24-empty">Nothing waiting here any more.</div>';
     return head + '<ul class="g24-dl">' + g.rows.map(function (s) {
       var open = R.open === s.id;
       var who = esc(s.contact_name || s.name || (s.contact && s.contact.name) || s.to_email || s.email || '');
