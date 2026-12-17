@@ -167,7 +167,8 @@
       // An empty group is not shown: the top line already says it.
       return rows.length ? '<div class="bd-grp"><h3>' + title + '</h3><span>' + rows.length + '</span></div>' + rows.map(function (r) { return row(r, cls); }).join('') : '';
     };
-    return grp('ready', 'Ready for you', G.ready || [], 'ready', 'Nothing is waiting for you. SAM tells you here when an account is ready.') +
+    var rsBar = '<div class="bd-mini" style="margin:-6px 0 12px"><button class="bd-btn" type="button" data-bd="rs">Look for news at every account again</button></div><div data-bdform="rs"></div>';
+    return rsBar + grp('ready', 'Ready for you', G.ready || [], 'ready', 'Nothing is waiting for you. SAM tells you here when an account is ready.') +
       grp('progress', 'In progress', G.progress || [], 'progress', 'Nothing in progress.') +
       grp('nothing', 'Nothing to do yet', G.nothing || [], 'nothing', 'Every account has something to write about.');
   }
@@ -194,7 +195,7 @@
     var s1 = '<div class="bd-sec"><h3><span class="bd-num">1</span>What is happening at ' + e(a.account) + '</h3><div class="sub">Every live signal, newest first. SAM writes from the newest one that matters to them.</div>' +
       (sigs.length ? sigs.map(function (sg) { return sigHtml(sg, can); }).join('') : '<div class="bd-wait">' + I.clock + '<span>' + e(a.wait || 'Nothing new yet.') + '</span></div>') +
       needHtml(a, d) +
-      '<div class="bd-mini"><button class="bd-btn" type="button" data-bd="addsig">Add one I know</button></div><div data-bdform="sig"></div>' +
+      '<div class="bd-mini"><button class="bd-btn" type="button" data-bd="addsig">Add one I know</button><button class="bd-btn" type="button" data-bd="rs1">Look for news again</button></div><div data-bdform="sig"></div>' +
       (a.skipped && a.skipped.line ? '<details class="bd-sk"><summary>Why SAM skipped others</summary><div style="margin-top:6px">' + e(a.skipped.line) + '</div><ul>' + a.skipped.items.map(function (x) { return '<li>' + e(x.fact) + (x.date_label ? ' (' + e(x.date_label) + ')' : '') + ': <b>' + e(x.why) + '</b></li>'; }).join('') + '</ul></details>' : '') + '</div>';
     var rk = a.ranked || [];
     var pace = '<div class="bd-pace"><span>' + e(a.pace_line || '') + '</span>' + (rk.filter(function (p) { return p.ticked; }).length > 2 ? (a.pace === 'now' ? '<button class="bd-btn q" type="button" data-bdpace="paced">Change: 2 a week</button>' : '<button class="bd-btn q" type="button" data-bdpace="now">Change: write to everyone ticked now</button>') : '') + '</div>';
@@ -319,6 +320,26 @@
     if (k === 'addsig2') { var fm = b.closest('.bd-form'); var v = function (n) { return (fm.querySelector('[data-f="' + n + '"]') || {}).value || ''; }; await act(id, 'bd_signal', { do: 'add', fact: v('fact'), url: v('url'), date: v('date') }, b); return; }
     if (k === 'addp') { form(root.querySelector('[data-bdform="p"]'), '<input class="bd-in" placeholder="Their name, or paste their LinkedIn link" data-f="who"><input class="bd-in" placeholder="Their title (optional)" data-f="title"><div class="r"><button class="bd-btn go" type="button" data-bd="addp2">Add and tick</button><button class="bd-btn q" type="button" data-bdcancel>Cancel</button></div>'); return; }
     if (k === 'addp2') { var fp = b.closest('.bd-form'); var w = fp.querySelector('[data-f="who"]').value.trim(); await act(id, 'bd_add_person', /linkedin\.com\//i.test(w) ? { linkedin_url: w, name: '', title: fp.querySelector('[data-f="title"]').value } : { name: w, title: fp.querySelector('[data-f="title"]').value }, b); return; }
+    // Drop BL P2: the rep runs research herself, for every account or this one. It says what it does first.
+    if (k === 'rs' || k === 'rs1') {
+      var one = k === 'rs1' && s.aid;
+      var rp = await call('be_research', { campaign_id: id, account_ids: one ? [s.aid] : undefined }).catch(function () { return null; });
+      if (!rp || !rp.ok) { toast((rp && rp.error) || 'That did not work.', true); return; }
+      var hostRs = one ? root.querySelector('[data-bdform="sig"]') : root.querySelector('[data-bdform="rs"]');
+      var noteRs = one ? 'SAM looks for news at ' + (s.acct ? s.acct.account : 'this account') + ' again: its own website, job board and news. It takes a few minutes; nothing is sent.' : rp.note;
+      form(hostRs, '<div style="font-size:13px;line-height:1.5">' + e(noteRs) + '</div><div class="r"><button class="bd-btn go" type="button" data-bd="' + (one ? 'rs3' : 'rs2') + '">Look for news</button><button class="bd-btn q" type="button" data-bdcancel>Cancel</button></div>');
+      return;
+    }
+    if (k === 'rs2' || k === 'rs3') {
+      b.disabled = true;
+      var rg = await call('be_research', { campaign_id: id, account_ids: k === 'rs3' && s.aid ? [s.aid] : undefined, confirm: true }).catch(function () { return null; });
+      b.disabled = false;
+      if (!rg || !rg.ok) { toast((rg && rg.error) || 'That did not work.', true); return; }
+      toast(k === 'rs3' ? 'SAM is looking for news there now. It shows here in a few minutes.' : (rg.note || 'Research started.') + ' New news shows here as SAM finds it.');
+      var fm = b.closest('.bd-form'); if (fm && fm.parentNode) fm.parentNode.innerHTML = '';
+      await load(id, { kick: false, aid: s.aid }); var yR = getY(); render(id); setY(yR); poll(id);
+      return;
+    }
     if (k === 'more') {
       var pv = await call('bd_find_more', { campaign_id: id, account_id: s.aid }).catch(function () { return null; });
       if (!pv || !pv.ok) { toast((pv && pv.error) || 'That did not work.', true); return; }
