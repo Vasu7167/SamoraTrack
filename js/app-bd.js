@@ -105,6 +105,7 @@
     return true;
   }
   window.bdOpen = bdOpen;
+  window.bdOpenPeople = function (id) { return bdOpen(id, null).then(function (ok) { if (ok && S[id]) { S[id].tab = 'people'; S[id].people = null; render(id); place(id); } return ok; }); };
   // Old links open the same screen, at the right account.
   function route(name) {
     var orig = window[name]; if (typeof orig !== 'function' || orig._bd) return;
@@ -137,10 +138,11 @@
     var body = s.aid && s.acct ? acctHtml(id, s.acct, d) : (
       '<div class="bd-line" data-bdline>' + e(d.line) + '</div>' +
       (d.progress ? '<div class="bd-prog" data-bdprog role="status"><i></i><span>' + e(d.progress) + '</span></div>' : '') +
-      '<div class="bd-tabs" role="tablist">' + [['accounts', 'Accounts'], ['sent', 'Sent and replies'], ['setup', 'Setup']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (s.tab === t[0]) + '" class="' + (s.tab === t[0] ? 'on' : '') + '" data-bdtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      (s.tab === 'sent' ? sentHtml(s) : s.tab === 'setup' ? setupHtml(s) : listHtml(id, d)));
+      '<div class="bd-tabs" role="tablist">' + [['accounts', 'Accounts'], ['people', 'People'], ['sent', 'Sent and replies'], ['setup', 'Setup']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (s.tab === t[0]) + '" class="' + (s.tab === t[0] ? 'on' : '') + '" data-bdtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      (s.tab === 'people' && window._blPeopleHtml ? window._blPeopleHtml(id, s, d) : s.tab === 'sent' ? sentHtml(s) : s.tab === 'setup' ? setupHtml(s) : listHtml(id, d)));
     pg.innerHTML = '<div class="bd" data-bd="' + e(id) + '">' + head + body + '</div>';
     if (s.tab === 'sent' && !s.sent) call('bd_sent', { campaign_id: id }).then(function (x) { s.sent = x || { ok: false }; render(id); });
+    if (s.tab === 'people' && !s.people && window._blPeopleLoad) window._blPeopleLoad(id, s, call, function () { if (S[id] === s && s.tab === 'people') { var y = getY(); render(id); setY(y); } });
     if (s.tab === 'setup' && !s.setup) call('bd_setup', { campaign_id: id }).then(function (x) { s.setup = x || { ok: false }; render(id); });
     if (s.aid) tick(id);
   }
@@ -192,7 +194,7 @@
       var wv = !p.ticked ? '' : em === 'sent' ? 'Sent' : em === 'pending' ? 'Queued' : p.wave === 'later' ? (a.later_from ? 'From ' + new Date(a.later_from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Later') : 'This week';
       var own = p.signal ? '<div class="o">' + e(p.signal.label) + ': ' + e(p.signal.text || p.signal.what || '') + (p.signal.when ? ' <span style="color:var(--text2)">(' + e(p.signal.when) + ')</span>' : '') + '</div>' : '';
       var noEm = p.ticked && !p.has_email ? '<div class="bd-mini"><button class="bd-btn" type="button" data-bdreveal="' + e(p.contact_id) + '">Find their email</button></div>' : '';
-      return '<label class="bd-p"><input type="checkbox" data-bdtick="' + e(p.contact_id) + '"' + (p.ticked ? ' checked' : '') + ' aria-label="Write to ' + e(p.name) + '"><div><div class="n"><b>' + e(p.name) + '</b><small>' + e(p.title) + '</small>' + (p.tag ? '<span class="bd-chip tag">' + e(p.tag) + '</span>' : '') + (p.added_by_rep ? '<span class="bd-chip">Added by you</span>' : '') + '</div>' + (p.fit && p.fit !== p.title ? '<div class="y">' + e(p.fit) + '</div>' : '') + own + noEm + '</div><div class="wv">' + e(wv) + '</div></label>';
+      return '<label class="bd-p"><input type="checkbox" data-bdtick="' + e(p.contact_id) + '"' + (p.ticked ? ' checked' : '') + ' aria-label="Write to ' + e(p.name) + '"><div><div class="n"><b>' + e(p.name) + '</b><small>' + e(p.title) + '</small>' + (p.tag ? '<span class="bd-chip tag">' + e(p.tag) + '</span>' : '') + (p.added_by_rep ? '<span class="bd-chip">Added by you</span>' : '') + '</div>' + (p.fit && p.fit !== p.title ? '<div class="y">' + e(p.fit) + '</div>' : '') + own + (p.gone_line ? '<div class="bd-gone">' + e(p.gone_line) + '</div>' : '') + noEm + '</div><div class="wv">' + e(wv) + '</div></label>';
     };
     var s2 = '<div class="bd-sec"><h3><span class="bd-num">2</span>Who to talk to</h3><div class="sub">Everyone worth writing to, best first. SAM ticked the ones it would write to; tick or untick anyone.</div>' + pace +
       '<div class="bd-pp">' + rk.map(person).join('') + '</div>' +
@@ -207,7 +209,7 @@
       var edit = em && ['draft', 'pending'].indexOf(em.status) >= 0;
       var emH = em ? '<div class="bd-em" data-bdem="' + e(p.contact_id) + '"><div class="s">' + e(em.subject) + '</div>' + String(em.body || '').replace(/<script[\s\S]*?<\/script>/gi, '') + '</div>' : '<div class="bd-wait">' + I.clock + '<span>' + e(p.hold ? p.hold.why : p.has_email ? 'SAM is writing ' + p.first_name + '\'s email.' : 'Waiting for ' + p.first_name + '\'s email address.') + '</span></div>';
       var note = p.note && p.note.text ? '<div class="bd-li"><span>LinkedIn note: </span>' + e(p.note.text) + '</div>' : p.note_coming ? '<div class="bd-li bd-li-wait"><span>LinkedIn note: SAM is writing it.</span></div>' : '';
-      return '<div class="bd-msg"><div class="h"><b>To ' + e(p.name) + '</b><small>' + e(p.title) + (p.wave === 'later' ? ' · goes later' : '') + (em && em.status === 'sent' ? ' · sent' : em && em.status === 'pending' ? ' · queued' : '') + '</small></div>' + emH + note + built +
+      return '<div class="bd-msg"><div class="h"><b>To ' + e(p.name) + '</b><small>' + e(p.title) + (p.wave === 'later' ? ' · goes later' : '') + (em && em.status === 'sent' ? ' · sent' : em && em.status === 'pending' ? ' · queued' : '') + '</small>' + (p.gone_line ? '<div class="bd-gone">' + e(p.gone_line) + '</div>' : '') + '</div>' + emH + note + built +
         (edit ? '<div class="bd-mini"><button class="bd-btn" type="button" data-bdedit="' + e(p.contact_id) + '">Change the words</button>' + (em.status === 'draft' ? '<button class="bd-btn" type="button" data-bdre="' + e(p.contact_id) + '">Write it again</button>' : '') + '</div><div data-bdform="m' + e(p.contact_id) + '"></div>' : '') + '</div>';
     }).join('');
     var s3 = '<div class="bd-sec"><h3><span class="bd-num">3</span>What SAM will send</h3><div class="sub">An email for every ticked person, and the LinkedIn note when there is one. Change anything in place.</div>' + (msgs || '<div class="bd-wait">' + I.clock + '<span>' + e(a.state_line || a.wait) + '</span></div>') + '</div>';
@@ -269,12 +271,13 @@
   document.addEventListener('click', async function (ev) {
     var root = ev.target.closest && ev.target.closest('.bd[data-bd]'); if (!root) return;
     var id = root.getAttribute('data-bd'), s = S[id]; if (!s) return;
-    var b = ev.target.closest('button,[data-bd="view"],input[data-bdtick]'); if (!b) return;
+    var b = ev.target.closest('button,[data-bd="view"],input[data-bdtick],input[data-blsel]'); if (!b) return;
+    if (window._blPeopleClick && b.closest('[data-blp]')) { await window._blPeopleClick(id, s, b, { call: call, render: function () { var y = getY(); render(id); setY(y); }, open: function (aid) { s.tab = 'accounts'; return bdOpen(id, aid); }, toast: toast }); return; }
     var k = b.getAttribute('data-bd');
     if (k === 'home') { clearInterval(PT[id]); S[id].aid = null; try { sessionStorage.removeItem('bd_place'); } catch (_e) {} if (typeof window.sampBackToList === 'function') window.sampBackToList(); return; }
     if (k === 'list') { s.aid = null; s.acct = null; render(id); setY(0); place(id); load(id, { kick: false }).then(function () { if (!s.aid) render(id); }); return; }
     if (k === 'view') { VIEW = s.d.viewer === 'samora' ? 'rep' : 'samora'; await load(id, { kick: false, aid: s.aid }); render(id); return; }
-    var t = b.getAttribute('data-bdtab'); if (t) { s.tab = t; if (t === 'sent') s.sent = null; render(id); place(id); return; }
+    var t = b.getAttribute('data-bdtab'); if (t) { s.tab = t; if (t === 'sent') s.sent = null; if (t === 'people') s.people = null; render(id); place(id); return; }
     var aid = b.getAttribute('data-bdacct'); if (aid) { b.style.opacity = '.6'; await bdOpen(id, aid); return; }
     if (b.hasAttribute('data-bdtick')) { var on = !!b.checked; b.disabled = true; var xr = await act(id, 'bd_tick', { contact_id: b.getAttribute('data-bdtick'), on: on }); if (!xr || !xr.ok) { b.checked = !on; b.disabled = false; } return; }
     var pc = b.getAttribute('data-bdpace'); if (pc) { await act(id, 'bd_pace', { pace: pc }, b); return; }
@@ -361,7 +364,7 @@
   // ── Links: ?sampaign=<id>&account=<id>, ?review=<id>, and the place kept across an update ──
   (function deepLink() {
     var q = null; try { q = new URLSearchParams(location.search); } catch (_e) { q = null; }
-    var id = q && (q.get('sampaign') || q.get('review')), aid = q && q.get('account');
+    var id = q && (q.get('sampaign') || q.get('review')), aid = q && q.get('account'), qtab = q && q.get('tab');
     var kept = null; try { kept = JSON.parse(sessionStorage.getItem('bd_place') || 'null'); } catch (_e) { kept = null; }
     if (!id && kept && kept.id && Date.now() - (kept.at || 0) < 6 * 3600000) { id = kept.id; aid = kept.aid; if (kept.org && !ORG) ORG = kept.org; }
     if (!id) return;
@@ -372,7 +375,7 @@
         clearInterval(t);
         try { var keepOrg = ORG ? '?org=' + encodeURIComponent(ORG) : ''; history.replaceState(null, '', location.pathname + keepOrg); } catch (_e) {}
         try { if (typeof switchTab === 'function') switchTab('sampaign'); } catch (_e) {}
-        bdOpen(id, aid || null, kept && kept.id === id ? kept.y : 0).then(function (ok) { if (!ok && typeof origOpen === 'function') origOpen(id); if (kept && kept.tab && S[id] && !aid) { S[id].tab = kept.tab; render(id); } });
+        bdOpen(id, aid || null, kept && kept.id === id ? kept.y : 0).then(function (ok) { if (!ok && typeof origOpen === 'function') origOpen(id); if (qtab === 'people' && S[id] && !aid) { S[id].tab = 'people'; S[id].people = null; render(id); } else if (kept && kept.tab && S[id] && !aid) { S[id].tab = kept.tab; render(id); } });
       }
       if (n > 80) clearInterval(t);
     }, 250);
