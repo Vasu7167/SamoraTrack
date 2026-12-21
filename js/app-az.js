@@ -89,6 +89,7 @@
       '<div class="az-meta"><span class="az-type">' + e(s.label || s.type) + '</span>' + (s.date_label ? '<span>' + e(s.date_label) + '</span>' : '') + (s.by === 'rep' ? '' : '<span class="az-g ' + e(s.grade) + '" title="' + e(s.grade_why || '') + '"><i></i>' + e(GL[s.grade] || s.grade) + '</span>') + (s.stale ? '<span>not found again on the last refresh</span>' : '') + (v ? '<span style="margin-left:auto">' + v + '</span>' : '') + '</div>' +
       '<div class="az-fact">' + e(s.fact) + '</div>' +
       (s.why ? '<div class="az-why"><b>Why it matters:</b> ' + e(s.why) + '</div>' : '') +
+      (s.li_boost && s.li_boost.from && s.li_boost.to ? '<div class="az-why" style="color:#2E7D4F;font-weight:650">' + e((GL[s.li_boost.from] || s.li_boost.from) + ' → ' + (GL[s.li_boost.to] || s.li_boost.to) + ' after LinkedIn: ' + (s.li_boost.why || 'confirmed there')) + '</div>' : '') +
       '<div class="az-src">' + src + chk + '</div>' +
       (acts ? '<div class="az-act">' + acts + '</div>' : '') + '</div>';
   }

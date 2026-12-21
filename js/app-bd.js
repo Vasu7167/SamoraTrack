@@ -12,6 +12,7 @@
   function call(action, body) { var b = Object.assign({}, body || {}); if (ORG) { b.org_id = ORG; if (VIEW === 'rep') b.view = 'rep'; } return _sampEdge(action, b); }
   function toast(m, bad) { try { showToast(m, bad ? 'error' : undefined); } catch (_e) {} }
   var I = {
+    li: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v5M8 8v.01M12 16v-5M16 16v-3a2 2 0 0 0-4 0"/></svg>',
     back: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
     go: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     link: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 01-1 1H6a1 1 0 01-1-1V7a1 1 0 011-1h4"/></svg>',
@@ -38,6 +39,8 @@
       '.bd-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--bd-brown);color:#E8B84B;font-size:12px;font-weight:800;margin-right:8px;vertical-align:1px}' +
       '.bd-sig{padding:11px 0;border-top:1px solid var(--border)}.bd-sig:first-of-type{border-top:0}.bd-sig .f{font-size:14px;font-weight:650;line-height:1.45}.bd-sig .m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--text2);margin-top:3px}.bd-sig .y{font-size:12.5px;color:var(--text2);line-height:1.45;margin-top:4px}' +
       '.bd-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:750;padding:2px 8px;border-radius:99px;background:rgba(127,127,127,.1);color:var(--text2)}.bd-chip.used{background:linear-gradient(135deg,#B8860B,#E8B84B);color:var(--bd-brown)}.bd-chip.ok{background:rgba(46,125,79,.12);color:#2E7D4F}.bd-chip.bdchk{background:rgba(200,150,30,.16);color:#8A6408}.bd-chip.tag{background:rgba(122,36,84,.1);color:var(--bd-mul)}' +
+      '.bd-chip.str.strong{background:rgba(46,125,79,.14);color:#2E7D4F}.bd-chip.str.medium{background:rgba(200,150,30,.16);color:#8A6408}.bd-chip.str.weak{background:rgba(127,127,127,.12);color:var(--text3)}' +
+      '.bd-lisig{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);margin-top:4px}.bd-lisig svg{width:13px;height:13px;flex:none}.bd-lisig.up{color:#2E7D4F;font-weight:650}' +
       '.bd-src{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:5px}.bd-src a{display:inline-flex;align-items:center;gap:3px;color:var(--bd-mul);font-weight:650;text-decoration:none}.bd-src a:hover{text-decoration:underline}.bd-src code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}' +
       '.bd-mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bd-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text)}.bd-btn:hover{border-color:var(--text2)}.bd-btn.go{border-color:transparent;background:linear-gradient(135deg,#B8860B,#E8B84B);color:var(--bd-brown)}.bd-btn.no{color:#A33A3A}.bd-btn.q{border-color:transparent;color:var(--bd-mul);padding:7px 4px}.bd-btn[disabled]{opacity:.45;pointer-events:none}' +
       '.bd-in{font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);box-sizing:border-box;width:100%}textarea.bd-in{min-height:170px;line-height:1.55;resize:vertical}' +
@@ -82,6 +85,8 @@
     if (!d || !d.ok) return d;
     var s = S[id] = S[id] || { tab: 'accounts' };
     s.d = d;
+    // Drop BM: the account list is kept for this tab, so opening the SAMpaign again shows it at once.
+    if (!opts.aid && d.on) { try { sessionStorage.setItem('bd_c_' + id, JSON.stringify({ at: Date.now(), org: ORG || '', d: d })); } catch (_e) {} }
     if (d.account) s.acct = d.account;
     return d;
   }
@@ -98,6 +103,21 @@
     var pg = page(); if (!pg) return false;
     window._sampOpenId = id;
     var s = S[id] = S[id] || { tab: 'accounts' };
+    // Drop BM: shown at once from what is known, then brought up to date.
+    if (!s.d && !aid) { try { var c0 = JSON.parse(sessionStorage.getItem('bd_c_' + id) || 'null'); if (c0 && c0.d && c0.d.on && (c0.org || '') === (ORG || '') && Date.now() - c0.at < 30 * 60000) s.d = c0.d; } catch (_e) {} }
+    if (s.d && s.d.on && !aid && !OFF[id]) {
+      s.aid = null; s.acct = null; s.tab = s.tab || 'accounts';
+      try { _spShow('detail'); } catch (_e) {}
+      window._sampOpenId = id;
+      render(id); if (keepY) setY(keepY); else setY(0); place(id);
+      load(id, { kick: true }).then(function (d2) {
+        if (window._sampOpenId !== id) return;
+        if (!d2 || !d2.ok || !d2.on) { if (d2 && d2.ok && !d2.on) { OFF[id] = 1; try { sessionStorage.removeItem('bd_c_' + id); } catch (_e) {} if (typeof origOpen === 'function') origOpen(id); } return; }
+        if (!busy() && !S[id].aid) { var y = getY(); render(id); setY(y); }
+      });
+      poll(id);
+      return true;
+    }
     if (!s.d) { pg.innerHTML = '<div class="bd"><div class="bd-skel"></div><div class="bd-skel"></div><div class="bd-skel"></div></div>'; try { _spShow('detail'); } catch (_e) {} }
     var d = await load(id, { kick: true, aid: aid });
     if (!d || !d.ok || !d.on) { OFF[id] = 1; return false; }
@@ -176,11 +196,13 @@
     var src = sg.sources && sg.sources.length ? '<div class="bd-src"><span>From ' + sg.sources.map(function (x) { return '<a href="' + e(x.url) + '" target="_blank" rel="noopener">' + e(x.name) + I.link + '</a>'; }).join(', ') + '</span></div>' : '';
     var chk = sg.check ? '<div class="bd-src"><span class="bd-chip bdchk">' + e(sg.check) + '</span>' + (sg.closed || []).map(function (x) { return '<code>' + e(x.url) + '</code>'; }).join(' ') + '</div>' : '';
     var meta = [sg.date_label || '', sg.age ? sg.age : '', sg.label || ''].filter(Boolean).map(e).join(' · ');
-    var chips = (sg.used ? '<span class="bd-chip used">SAM wrote from this</span>' : '') + (sg.confirmed ? '<span class="bd-chip ok">' + e(sg.confirmed) + '</span>' : '') + (sg.checked_by ? '<span class="bd-chip ok">' + e(sg.checked_by) + '</span>' : '') + (sg.by === 'rep' ? '<span class="bd-chip tag">Yours</span>' : '');
+    var GLb = { strong: 'Strong', medium: 'Medium', weak: 'Weak' };
+    var chips = (sg.grade && GLb[sg.grade] ? '<span class="bd-chip str ' + e(sg.grade) + '" title="How strong this signal is">' + e(GLb[sg.grade]) + '</span>' : '') + (sg.used ? '<span class="bd-chip used">SAM wrote from this</span>' : '') + (sg.confirmed ? '<span class="bd-chip ok">' + e(sg.confirmed) + '</span>' : '') + (sg.checked_by ? '<span class="bd-chip ok">' + e(sg.checked_by) + '</span>' : '') + (sg.by === 'rep' ? '<span class="bd-chip tag">Yours</span>' : '');
     var acts = can ? '<div class="bd-mini">' + (sg.check ? '<button class="bd-btn" type="button" data-bdsig="confirm" data-id="' + e(sg.id) + '">I opened it: it is real</button>' : '') +
       (!sg.used ? '<button class="bd-btn" type="button" data-bdsig="use" data-id="' + e(sg.id) + '">Use this one</button>' : '') +
       (sg.by !== 'rep' ? '<button class="bd-btn q" type="button" data-bdsig="not" data-id="' + e(sg.id) + '">Not right</button>' : '') + '</div>' : '';
-    return '<div class="bd-sig"><div class="f">' + e(sg.fact) + '</div><div class="m">' + meta + ' ' + chips + '</div>' + (sg.why ? '<div class="y">Why it matters: ' + e(sg.why) + '</div>' : '') + src + chk + acts + '</div>';
+    var li = sg.li_line ? '<div class="bd-lisig' + (/→/.test(sg.li_line) ? ' up' : '') + '">' + I.li + '<span>' + e(sg.li_line) + '</span></div>' : '';
+    return '<div class="bd-sig"><div class="f">' + e(sg.fact) + '</div><div class="m">' + meta + ' ' + chips + '</div>' + (sg.why ? '<div class="y">Why it matters: ' + e(sg.why) + '</div>' : '') + li + src + chk + acts + '</div>';
   }
   // Drop BE (BE9): SAM could not say why a signal matters to them, twice. Samora writes it; the rep never sees the box.
   function needHtml(a, d) {

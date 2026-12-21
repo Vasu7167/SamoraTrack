@@ -263,12 +263,14 @@
       var chunk = left.splice(0, 5);
       var d = await call('scout_list_accounts', { campaign_id: id, account_ids: chunk, include_done: again, batch: 5 });
       if (!d || !d.ok) { stop = (d && (d.limited ? d.error : d.error)) || 'Find people stopped.'; break; }
-      found += d.contacts_found || 0; counted += d.counted || 0;
+      found += d.contacts_found || 0; counted += d.counted || 0; if (d.research_line) window._bmRs = d.research_line; if (d.linkedin_line) window._bmLi = d.linkedin_line;
       (d.results || []).forEach(function (r) { if (!r.found) none.push(r.account); if (r.provider) prov[r.provider] = 1; });
       if (d.stop_reason) { stop = d.stop_reason; break; }
     }
     var provN = Object.keys(prov).map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join(', ');
-    if (msg) msg.innerHTML = '<b>Found ' + e(pl(found, 'person', 'people')) + '.</b> ' + (provN ? 'From ' + e(provN) + '. ' : '') + e(counted + ' of today\'s company searches used.') + (none.length ? '<br>Nobody matched at ' + e(none.slice(0, 8).join(', ')) + (none.length > 8 ? ' and ' + (none.length - 8) + ' more' : '') + '.' : '') + (stop ? '<br><b>' + e(stop) + '</b>' : '');
+    var nextL = [];
+    if (msg) msg.innerHTML = '<b>Found ' + e(pl(found, 'person', 'people')) + '.</b> ' + (provN ? 'From ' + e(provN) + '. ' : '') + e(counted + ' of today\'s company searches used.') + (none.length ? '<br>Nobody matched at ' + e(none.slice(0, 8).join(', ')) + (none.length > 8 ? ' and ' + (none.length - 8) + ' more' : '') + '.' : '') + (stop ? '<br><b>' + e(stop) + '</b>' : '') + (window._bmRs || window._bmLi ? '<br>' + e([window._bmRs, window._bmLi].filter(Boolean).join(' ')) : '');
+    window._bmRs = window._bmLi = null;
     try { await _sampLoadOverview(id); } catch (_e) {}
     awRefresh(id);
   }
