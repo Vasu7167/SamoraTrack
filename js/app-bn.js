@@ -352,12 +352,23 @@
     if (k === 'pause') { await pauseDialog(st.cid); reload(); return; }
     if (k === 'hours') {
       var L = (st.li && st.li.window) || {};
-      var hh = function (n, sel) { var o = ''; for (var i = 0; i < 24; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + String(i).padStart(2, '0') + ':00</option>'; return o; };
-      var sv = {};
-      var kh = await dialog('<h3>Your LinkedIn hours</h3><div class="sub">SAM sends LinkedIn steps only in these hours, in your time zone. An end earlier than the start runs past midnight.</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>From <select class="bn-in" data-h="s">' + hh(0, Number(L.start != null ? L.start : 9)) + '</select></label><label>to <select class="bn-in" data-h="e">' + hh(0, Number(L.end != null ? L.end : 18) % 24) + '</select></label></div>' + btns([['cancel', 'Cancel', 'q'], ['go', 'Save hours', 'go', true]]), { label: 'LinkedIn hours', before: function (kk, ov) { sv.s = parseInt(ov.querySelector('[data-h="s"]').value, 10); sv.e = parseInt(ov.querySelector('[data-h="e"]').value, 10); if (kk === 'go' && sv.s === sv.e) { toast('Pick a start and an end that differ.', true); return false; } return true; } });
+      var two = function (n) { return String(n % 24).padStart(2, '0') + ':00'; };
+      var startOpts = function (sel) { var o = ''; for (var i = 0; i < 24; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + two(i) + '</option>'; return o; };
+      // The end list starts just after the start and runs into the next day, so 18:00 to 02:00 is one pick.
+      var endOpts = function (s0, sel) { var o = ''; for (var k2 = 1; k2 <= 16; k2++) { var v = s0 + k2, val = v === 24 ? 24 : v % 24; o += '<option value="' + val + '"' + (val === sel ? ' selected' : '') + '>' + two(v) + (v === 24 ? ' (midnight)' : v > 24 ? ' (next day)' : '') + '</option>'; } return o; };
+      var line = function (s0, e0) { var n = e0 > s0 ? e0 - s0 : e0 + 24 - s0; return 'LinkedIn steps go from ' + two(s0) + ' to ' + two(e0) + (e0 <= s0 && e0 !== 24 ? ' the next day' : '') + ', ' + n + ' hours.'; };
+      var s0 = Number(L.start != null ? L.start : 9), e0 = Number(L.end != null ? L.end : 18); if (e0 === 0) e0 = 24;
+      var sv = { s: s0, e: e0 };
+      var kh = await dialog('<h3>Your LinkedIn hours</h3><div class="sub">SAM sends LinkedIn steps only in these hours, in your time zone. Hours can run past midnight.</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>From <select class="bn-in" data-h="s">' + startOpts(s0) + '</select></label><label>to <select class="bn-in" data-h="e">' + endOpts(s0, e0) + '</select></label></div><div class="sub" style="margin-top:8px" data-h="l">' + e(line(s0, e0)) + '</div>' + btns([['cancel', 'Cancel', 'q'], ['go', 'Save hours', 'go', true]]), { label: 'LinkedIn hours',
+        onChange: function (ev, ov) {
+          var es = ov.querySelector('[data-h="e"]');
+          if (ev.target.getAttribute('data-h') === 's') { var ns = parseInt(ev.target.value, 10), len = sv.e > sv.s ? sv.e - sv.s : sv.e + 24 - sv.s; sv.s = ns; var ne = (ns + len) % 24; sv.e = ne === 0 ? 24 : ne; es.innerHTML = endOpts(ns, sv.e); }
+          else sv.e = parseInt(es.value, 10);
+          ov.querySelector('[data-h="l"]').textContent = line(sv.s, sv.e);
+        } });
       if (kh !== 'go') return;
-      var rh = await edge('set_linkedin_settings', { window_start_hour: sv.s, window_end_hour: sv.e === 0 ? 24 : sv.e }).catch(function () { return null; });
-      if (!rh || rh.ok === false) { toast((rh && rh.error) || 'Could not save.', true); return; } toast('Saved. LinkedIn steps go from ' + String(sv.s).padStart(2, '0') + ':00 to ' + String(sv.e).padStart(2, '0') + ':00.'); reload(); return;
+      var rh = await edge('set_linkedin_settings', { window_start_hour: sv.s, window_end_hour: sv.e }).catch(function () { return null; });
+      if (!rh || rh.ok === false) { toast((rh && rh.error) || 'Could not save.', true); return; } toast('Saved. ' + line(sv.s, sv.e)); reload(); return;
     }
     if (k === 'tonight') {
       var opts = ['23:00', '23:30', '00:00', '00:30', '01:00', '02:00'];
@@ -607,5 +618,111 @@
     renderToday._bn = true;
     setTimeout(function () { try { tLoad(true); } catch (_e) {} }, 3000);
   })();
+
+  // ── BN-P1: Edit sequence follows what really happened ──
+  // Day 1 is the day the first email really went (or today, if nothing has gone). Steps that went or are
+  // scheduled show that and cannot be changed here. Steps still to come keep their gap after the step before,
+  // counted from its real date, and never land in the past. A new step starts from today at the earliest.
+  (function seqDates() {
+    if (typeof window._spSeqFromCampaign !== 'function' || window._spSeqFromCampaign._bn) return;
+    var ymdL = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    var dOf = function (iso) { return iso ? ymdL(new Date(iso)) : ''; };
+    var todayWd = function () { var d = new Date(); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return ymdL(d); };
+    var wdBetween = function (a, b) { return typeof _spWorkdaysBetween === 'function' ? _spWorkdaysBetween(a, b) : 0; };
+    var addWd = function (a, n) { return _spAddWorkdays(a, n); };
+    var when = function (iso) { try { return _spDate(iso); } catch (_e) { return iso; } };
+    function rebase(o, S) {
+      if (!S || !o || !o.ok || !Array.isArray(S.steps)) return S;
+      var waves = (o.waves || []), W = function (n) { return waves.find(function (w) { return Number(w.launch) === n; }) || null; };
+      var t0 = todayWd();
+      var started = waves.some(function (w) { return (w.sent || 0) > 0 || (w.pending || 0) > 0; });
+      S._note = o.campaign && o.campaign.paused_at ? 'This SAMpaign is paused. Steps still to come keep these gaps and count from when you resume.' : '';
+      if (!started) {
+        if (!S.start || S.start < t0) { S.start = t0; S._note = (S._note ? S._note + ' ' : '') + 'Nothing has gone yet, so day 1 is today.'; }
+        S._floor = 1; S._fresh = true; return S;
+      }
+      var emails = S.steps.filter(function (x) { return x.kind === 'email'; }).sort(function (a, b) { return (Number(a.day) || 1) - (Number(b.day) || 1); });
+      var w1 = W(1), anchor = dOf(w1 && (w1.first_sent || w1.next_send)) || S.start || t0;
+      var firstOld = emails.length ? Number(emails[0].day) || 1 : 1, prevDate = anchor, prevOld = firstOld;
+      emails.forEach(function (x, k) {
+        var w = W(k + 1), oldDay = Number(x.day) || 1, date, lock = '';
+        if (w && (w.sent || 0) > 0) { date = dOf(w.first_sent); lock = ((w.pending || 0) || (w.draft || 0) ? 'Going out since ' : 'Sent ') + when(date); }
+        else if (w && (w.pending || 0) > 0) { date = dOf(w.next_send); lock = 'Scheduled from ' + when(date) + '. Change it in the Outbox'; }
+        else { date = addWd(prevDate, k ? Math.max(1, oldDay - prevOld) : 0); if (date < t0) date = t0; }
+        x._lock = lock; x._date = date; prevDate = date; prevOld = oldDay;
+      });
+      S.steps.forEach(function (x) { if (x.kind !== 'email' && x.kind !== 'message') x.day = Math.max(1, (Number(x.day) || 1) - firstOld + 1); });
+      S.start = anchor;
+      emails.forEach(function (x) { x.day = Math.max(1, Math.min(60, wdBetween(anchor, x._date) + 1)); });
+      S._started = true; S._floor = Math.min(60, wdBetween(anchor, t0) + 1);
+      return S;
+    }
+    window._bnSeqRebase = rebase;
+    var oFrom = window._spSeqFromCampaign;
+    window._spSeqFromCampaign = function (o, d) { return rebase(o, oFrom.apply(this, arguments)); };
+    window._spSeqFromCampaign._bn = true;
+    var oRow = window._spSeqRow;
+    window._spSeqRow = function (S, x) {
+      var h = oRow.apply(this, arguments);
+      if (S && S._started && x._lock) {
+        h = h.replace(/<label class="sp-dayin sp-seqday">[\s\S]*?<\/label>/, '<span class="sp-small sp-seqday" style="font-weight:650;color:var(--text)">' + e(x._lock) + '</span>')
+          .replace(/<span class="sp-small sp-date">[\s\S]*?<\/span>/, '<span class="sp-small sp-date"></span>')
+          .replace(/<button class="sp-x"[\s\S]*?<\/button>/, '<span></span>')
+          .replace('<select class="sp-kind"', '<select class="sp-kind" disabled');
+      } else if (S && (S._started || S._fresh) && x.kind !== 'message' && _spSeqDateOf(S, x.day) < todayWd()) {
+        h = h.replace(/<span class="sp-small sp-date">[\s\S]*?<\/span>/, '<span class="sp-small sp-date">Due now</span>');
+      }
+      return h;
+    };
+    var oHtml = window._spSeqHtml;
+    window._spSeqHtml = function (S) {
+      var h = oHtml.apply(this, arguments);
+      var ctx = window._spSeqCtx || {};
+      if (ctx.ctx !== 'edit' || !S) return h;
+      if (S._started) {
+        h = h.replace(/<div class="sp-tpls">[\s\S]*?<\/div>/, '')
+          .replace(/<label class="sp-fld" style="max-width:240px">Starts on<input[^>]*><\/label>/, '<div class="sp-small" style="margin:4px 0 10px;line-height:1.5"><b style="color:var(--text)">Started ' + e(when(S.start)) + '.</b> Dates follow what really went out. Steps still to come keep their gap after the step before, from today at the earliest.</div>');
+      } else h = h.replace('id="spSeqStart" type="date"', 'id="spSeqStart" type="date" min="' + todayWd() + '"');
+      if (S._note) h = '<div class="sp-small" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(200,150,30,.12);line-height:1.45">' + e(S._note) + '</div>' + h;
+      return h;
+    };
+    var oSet = window._spSeqSet;
+    window._spSeqSet = function (i, field, val) {
+      var S = _spSeqState();
+      var ctxE = (window._spSeqCtx || {}).ctx === 'edit';
+      if (S && ctxE && i >= 0 && S.steps[i] && S.steps[i]._lock) { _spSeqRender(); return; }
+      if (S && ctxE && i < 0 && field === 'start' && val && val < todayWd()) { val = todayWd(); toast('Day 1 can be today at the earliest.'); }
+      oSet.apply(this, [i, field, val]);
+      if (S && ctxE && S._started && i >= 0 && field === 'day') {
+        var x = S.steps[i];
+        if (x && x.kind === 'email' && Number(x.day) < S._floor) { x.day = S._floor; toast('An email that has not gone yet can go today at the earliest.'); _spSeqRender(); }
+      }
+    };
+    var oAdd = window._spSeqAdd;
+    window._spSeqAdd = function (kind) {
+      var S = _spSeqState(), n0 = S && S.steps ? S.steps.length : 0;
+      oAdd.apply(this, arguments);
+      S = _spSeqState();
+      if (S && (window._spSeqCtx || {}).ctx === 'edit' && S.steps.length > n0) {
+        var x = S.steps[S.steps.length - 1];
+        if (x && x.kind !== 'message' && S._floor && Number(x.day) < S._floor) { x.day = S._floor; _spSeqRender(); }
+      }
+    };
+    // The Sequence tab shows the same real dates.
+    var oTab = window._spSeqOrderTab;
+    if (typeof oTab === 'function') {
+      window._spSeqOrderTab = function (id) {
+        var d = (window._spLiCache || {})[id], o = (window._sampOv || {})[id];
+        if (d && d.ok && d.sequence && d.sequence.start_date && Array.isArray(d.sequence.steps) && o && o.ok) {
+          var keep = d.sequence;
+          var S = rebase(o, { start: keep.start_date, steps: keep.steps.map(function (x) { return Object.assign({}, x); }) });
+          d.sequence = Object.assign({}, keep, { start_date: S.start, steps: S.steps });
+          try { return oTab.apply(this, arguments); } finally { d.sequence = keep; }
+        }
+        return oTab.apply(this, arguments);
+      };
+    }
+  })();
+
   window._bnTest = { planGate: planGate, targetsGate: targetsGate, obHtml: obHtml, OB: OB, RD: RD, tLoad: tLoad };
 })();

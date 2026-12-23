@@ -649,7 +649,7 @@ async function spSeqEdit(id, mode) {
   m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
   m.innerHTML = '<div class="sp-mcard sp-wide" role="dialog" aria-modal="true" aria-label="Edit sequence"><h3>Sequence</h3>' +
     '<div id="spSeqBox">' + _spSeqHtml(S) + '</div>' +
-    (started ? '<p class="sp-small" style="margin-top:12px">Emails already sent stay as they are, and scheduled emails keep their time; move those from Drafts and queue. LinkedIn steps not yet done move to their new days.</p>' : '') +
+    (started ? '<p class="sp-small" style="margin-top:12px">Emails already sent stay as they are, and scheduled emails keep their time; move those in the Outbox. LinkedIn steps still to come move to their new days.</p>' : '') +
     '<div class="sp-foot"><button class="g-btn" type="button" onclick="document.getElementById(\'spSeqModal\').remove()">Cancel</button><button class="g-btn sp-gold" type="button" id="spSeqSave">Save sequence</button></div></div>';
   document.body.appendChild(m);
   document.getElementById('spSeqSave').onclick = async function () {
