@@ -161,7 +161,7 @@
       el.innerHTML = (window._bdTabs || []).map(function (t) {
         var cur = window._sampTab === t[0];
         var badge = t[0] === 'sequence' && nDraft ? '<small class="hot">' + nDraft + ' to review</small>' : t[0] === 'replies' && nRep ? '<small>' + nRep + '</small>' : '';
-        var act = t[0] === 'accounts' || t[0] === 'people' ? 'bdOpenTab(\'' + e(id) + '\',\'' + t[0] + '\')' : 'setSampTab(\'' + e(id) + '\',\'' + t[0] + '\')';
+        var act = t[0] === 'accounts' || t[0] === 'people' || t[0] === 'outbox' ? 'bdOpenTab(\'' + e(id) + '\',\'' + t[0] + '\')' : 'setSampTab(\'' + e(id) + '\',\'' + t[0] + '\')';
         return '<button type="button" role="tab" aria-selected="' + cur + '" class="' + (cur ? 'on' : '') + '" onclick="' + act + '">' + e(t[1]) + badge + '</button>';
       }).join('');
     };

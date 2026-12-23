@@ -418,6 +418,8 @@
     var pg = page(); if (!pg) return;
     pg.innerHTML = obShell('<div class="ah-card" style="padding:16px"><div class="ah-sk" style="width:35%"></div><div class="ah-sk"></div><div class="ah-sk" style="width:65%"></div></div>');
     if (AH.obCh === 'linkedin' && typeof window.aiLiPaint === 'function') return window.aiLiPaint(pg, obShell);
+    // Drop BN: one Outbox everywhere: Waiting for you, Scheduled, Gone.
+    if (typeof window.bnOutboxInto === 'function') return window.bnOutboxInto(pg, obShell);
     var d = await call('get_outbox', { tab: AH.obTab, scope: AH.obScope, limit: 300 });
     if (AH.view !== 'outbox') return;
     if (!d || !d.ok) { pg.innerHTML = obShell(window.ahEmpty('outbox', 'The Outbox did not load', e((d && d.error) || 'Try again in a moment.'), '<button class="ah-btn gold" type="button" onclick="ahGo(\'outbox\')">Try again</button>')); return; }
