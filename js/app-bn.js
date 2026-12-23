@@ -68,6 +68,7 @@
       if (opts.mounted) opts.mounted(ov, done);
     });
   }
+  window._bnDialog = function (h, o) { return dialog(h, o); }; window._bnBtns = function (l) { return btns(l); };
   function btns(list) { return '<div class="act">' + list.map(function (b) { return '<button type="button" class="bd-btn ' + (b[2] || '') + '" data-bnk="' + b[0] + '"' + (b[3] ? ' data-bnfocus' : '') + '>' + e(b[1]) + '</button>'; }).join('') + '</div>'; }
 
   // ── BN11: the plan, before anything is approved ──
@@ -210,7 +211,7 @@
     var mis = L.mismatch ? '<div class="bn-warn">' + e(L.mismatch.line) + '<div class="acts" style="margin-top:6px"><button class="bd-btn" type="button" data-bnob="plan_ok" data-plan="detected">Use what the plugin sees</button><button class="bd-btn q" type="button" data-bnob="plan_ok" data-plan="mine">Keep ' + e(L.mismatch.yours) + '</button></div></div>' : '';
     var nl = L.note_limit && L.note_limit.reached && !L.note_limit.decided ? '<div class="bn-warn">LinkedIn says you have used this month\'s invites with a note. Send the rest without a note? SAM sends the note as the first message once they accept.<div class="acts" style="margin-top:6px"><button class="bd-btn go" type="button" data-bnob="note" data-v="no_note">Send without a note</button><button class="bd-btn q" type="button" data-bnob="note" data-v="wait">Wait until the limit resets</button></div></div>' : '';
     return '<div class="bn-pane"><h4>LinkedIn</h4><div>Your hours: <b>' + e(w.label || '') + '</b>. ' + e(w.open ? 'Open now' + (w.until ? ', until ' + w.until : '') + '.' : (w.why || '')) + '</div>' +
-      '<div style="color:var(--text2)">' + e(L.allowance || '') + (L.plan ? ' Plan: ' + e(L.plan) + '.' : '') + '</div>' + (L.stopped ? '<div class="bn-warn bn-bad">' + e(L.stopped) + '</div>' : '') + mis + nl +
+      '<div style="color:var(--text2)">' + e(L.allowance || '') + (L.plan ? ' Plan: ' + e(L.plan) + '.' : '') + '</div>' + (L.stopped ? '<div class="bn-warn bn-bad">' + e(L.stopped) + (st.rep ? '' : '<div class="acts" style="margin-top:6px"><button class="bd-btn go" type="button" data-bnob="li_retry">Try again</button></div>') + '</div>' : '') + mis + nl +
       (st.rep ? '' : '<div class="acts"><button class="bd-btn" type="button" data-bnob="hours">Change hours</button><button class="bd-btn" type="button" data-bnob="tonight">Send tonight as well</button></div>') + '</div>';
   }
   function rowWaiting(x, st) {
@@ -230,6 +231,14 @@
       (open && x.body ? '<div class="bn-body">' + String(x.body).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+=/gi, ' data-x=') + '</div>' : '') + acts + '</div>' +
       '<div class="r"><span class="bn-st w">' + e(x.state) + '</span></div></div>';
   }
+  // Drop BO (BO7, BO8): a held invite says why, with Fix and Send without a note; a lined-up invite can go now.
+  function boLiActs(x, st) {
+    if (x.kind !== 'linkedin' || x.li_kind !== 'invite' || st.rep || !x.contact_id) return '';
+    var ds = ' data-camp="' + e(x.campaign_id) + '" data-cid="' + e(x.contact_id) + '"';
+    if (x.held) return '<div class="acts">' + (x.account_id ? '<button class="bd-btn" type="button" data-bnob="li_fix" data-aid="' + e(x.account_id) + '"' + ds + '>Fix</button>' : '') + '<button class="bd-btn" type="button" data-bnob="li_plain"' + ds + '>Send without a note</button></div>';
+    if (x.linkedin_url && /^(Scheduled|Waiting|Lined up|Approved)/.test(String(x.state || ''))) return '<div class="acts"><button class="bd-btn q" type="button" data-bnob="li_now"' + ds + '>Send this invite now</button></div>';
+    return '';
+  }
   function rowSched(x, st) {
     var sel = st.sel[x.id] ? ' checked' : '';
     var open = st.open[x.id];
@@ -238,6 +247,8 @@
       '<div><div class="n"><b>' + e(x.name) + '</b><small>' + e([x.title, x.account].filter(Boolean).join(' · ')) + '</small></div>' +
       '<div class="m"><b>' + e(x.step) + '</b>' + (x.subject ? ': ' + e(x.subject) : '') + ' · From <b>' + e(x.from_line) + '</b>' + (st.cid ? '' : ' <span style="opacity:.8">in ' + e(x.campaign) + '</span>') + '</div>' +
       '<div class="m">' + (x.when ? '<b>' + e(x.when) + '</b>. ' : '') + e(x.why || '') + '</div>' +
+      (x.kind === 'email' && x.invite ? '<div class="m">LinkedIn: <b>' + e(x.invite) + '</b></div>' : '') +
+      boLiActs(x, st) +
       (x.kind === 'email' ? '<button class="bn-lnk" type="button" data-bnob="toggle" data-id="' + e(x.id) + '">' + (open ? 'Hide the email' : 'Read the email') + '</button>' : x.note ? '<div class="m">Note: ' + e(x.note) + '</div>' : '') +
       (open && x.body ? '<div class="bn-body">' + String(x.body).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+=/gi, ' data-x=') + '</div>' : '') + '</div>' +
       '<div class="r"><span class="bn-st ' + stCls(x.state) + '">' + e(x.state) + '</span></div></div>';
@@ -302,6 +313,10 @@
     var k = b.getAttribute('data-bnob'); if (!k) return;
     var d = st.d || {};
     if (k === 'toggle') { var id = b.getAttribute('data-id'); st.open[id] = !st.open[id]; redraw(); return; }
+    // Drop BO: Try again after the daily stop; one invite now; send it without a note; fix it in the account.
+    if (k === 'li_retry') { b.disabled = true; var rt = await edge('bo_li_retry', {}).catch(function () { return null; }); b.disabled = false; if (!rt || !rt.ok) { toast((rt && rt.error) || 'That did not work. Try again.', true); return; } toast(rt.note); reload(); return; }
+    if (k === 'li_now' || k === 'li_plain') { b.disabled = true; var rn = await edge(k === 'li_now' ? 'bo_li_now' : 'bo_li_plain', { campaign_id: b.getAttribute('data-camp'), contact_id: b.getAttribute('data-cid') }).catch(function () { return null; }); b.disabled = false; if (!rn || !rn.ok) { toast((rn && rn.error) || 'That did not work. Nothing changed.', true); return; } toast(rn.note); reload(); return; }
+    if (k === 'li_fix') { var fa = b.getAttribute('data-aid'), fc = b.getAttribute('data-camp'); if (fa && typeof window.bdOpenAccount === 'function') { closeOverlay(); window.bdOpenAccount(fc, fa); } else toast('Open the account in the SAMpaign to fix the note.'); return; }
     if (k === 'clear') { st.sel = {}; redraw(); return; }
     if (k === 'more') { st.more = (st.more || 150) + 150; redraw(); return; }
     if (k === 'pickall') { (d.scheduled || []).forEach(function (x) { if (x.kind !== 'whatsapp' && !x.virtual) st.sel[x.id] = true; }); redraw(); return; }
@@ -592,7 +607,7 @@
   function tDraw() {
     var el = tHost(); if (!el) return;
     var o = TD.o, t = TD.t, h = '';
-    var stop = TD.l && TD.l.ok && TD.l.stopped ? '<div class="blt-i"><span>' + e(TD.l.stopped) + '</span></div>' : '';
+    var stop = ''; // Drop BO: the LinkedIn stop has its own card on Today, with counts and Try again.
     if (o && o.ok && (o.counts.waiting || o.counts.scheduled || o.counts.gone || stop)) h += '<section class="g-card blt" aria-label="Outbox"><h4>Outbox</h4><div class="blt-i"><span>' + e(o.line) + '</span><button class="bd-btn go" type="button" data-bntd="open">Open Outbox</button></div>' + stop + '</section>';
     if (t && t.ok && (t.reps || []).length) h += '<section class="g-card blt" aria-label="Your team"><h4>Your team</h4>' + t.reps.map(function (r) { return '<div class="blt-i"><span><b>' + e(r.name) + '</b>: ' + pl(r.sampaigns, 'SAMpaign') + ', ' + r.waiting + ' waiting for approval, ' + r.scheduled + ' scheduled, ' + (r.sent7 || 0) + ' sent this week.</span>' + (r.my_note ? '<div style="flex-basis:100%;color:var(--text2);font-size:12.5px">Your note: ' + e(r.my_note) + '</div>' : '') + '<button class="bd-btn q" type="button" data-bntd="rep" data-id="' + e(r.user_id) + '" data-name="' + e(r.name) + '">Open their Outbox</button><button class="bd-btn q" type="button" data-bntd="note" data-id="' + e(r.user_id) + '" data-name="' + e(r.name) + '">Note</button></div>'; }).join('') + '</section>';
     el.innerHTML = h;

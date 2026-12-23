@@ -14,7 +14,8 @@
     list_team_feed: 8000, get_email_provider: 30000, mailboxes_list: 15000, get_user_connections: 30000, az_get: 5000, az_built_get: 10000,
     az_progress: 0, be_progress: 0, bd_accounts: 0, bd_people: 0, get_sampaign_overview: 0, list_sampaign_contacts: 0, list_sampaigns: 0,
     get_sampaign_home: 0, bb_review: 0, get_sampaign_linkedin: 0, list_sampaign_scheduled_sends: 0, get_outbox: 0, av_email_guess: 0,
-    bn_outbox: 0, bn_results: 0, bn_li_state: 0, bn_ready: 0, bn_others: 0, bn_practice: 0, bn_cfg: 0, bn_targets: 0, bn_team: 0, bn_rep_tz: 0, bn_pause_get: 0
+    bn_outbox: 0, bn_results: 0, bn_li_state: 0, bn_ready: 0, bn_others: 0, bn_practice: 0, bn_cfg: 0, bn_targets: 0, bn_team: 0, bn_rep_tz: 0, bn_pause_get: 0,
+    bo_li_today: 0, bo_unwritten: 0, bo_changed: 0
   };
   var inflight = {}, kept = {};
   var orig = window._sampEdge;
