@@ -253,6 +253,12 @@
       (open && x.body ? '<div class="bn-body">' + String(x.body).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+=/gi, ' data-x=') + '</div>' : '') + '</div>' +
       '<div class="r"><span class="bn-st ' + stCls(x.state) + '">' + e(x.state) + '</span></div></div>';
   }
+  // Drop BP (BP7): work kept by a paused SAMpaign, apart from what is queued.
+  function rowPaused(x, st) {
+    return '<div class="bn-row nosel"><div><div class="n"><b>' + e(x.name) + '</b><small>' + e([x.title, x.account].filter(Boolean).join(' · ')) + '</small></div>' +
+      '<div class="m"><b>' + e(x.step) + '</b>' + (x.subject ? ': ' + e(x.subject) : '') + (st.cid ? '' : ' <span style="opacity:.8">in ' + e(x.campaign) + '</span>') + '</div>' +
+      '<div class="m">' + e(x.why || '') + '</div></div><div class="r"><span class="bn-st">Paused</span></div></div>';
+  }
   function rowGone(x, st) {
     var bh = x.by_hand && !st.rep ? '<div class="acts"><button class="bd-btn" type="button" data-bnob="copy" data-t="' + e(x.by_hand.note) + '">Copy note</button>' + (x.by_hand.profile ? '<a class="bd-btn" href="' + e(x.by_hand.profile) + '" target="_blank" rel="noopener">Open profile</a>' : '') + '<button class="bd-btn go" type="button" data-bnob="marksent" data-id="' + e(x.id) + '">Mark as sent</button></div>' : '';
     return '<div class="bn-row nosel"><div><div class="n"><b>' + e(x.name) + '</b><small>' + e([x.title, x.account].filter(Boolean).join(' · ')) + '</small></div>' +
@@ -265,10 +271,10 @@
     if (!d) return '<div class="bd-skel"></div><div class="bd-skel"></div><div class="bd-skel"></div>';
     if (!d.ok) return '<div class="bd-none">' + e(d.error || 'Could not load the Outbox. Try again in a minute.') + '</div>';
     var tab = st.tab || 'waiting', c = d.counts || {};
-    var list = tab === 'waiting' ? (d.waiting || []) : tab === 'scheduled' ? (d.scheduled || []) : (d.gone || []);
+    var list = tab === 'waiting' ? (d.waiting || []) : tab === 'scheduled' ? (d.scheduled || []) : tab === 'paused' ? (d.paused || []) : (d.gone || []);
     if (st.filter) { var f = st.filter.toLowerCase(); list = list.filter(function (x) { return (x.name + ' ' + x.account + ' ' + (x.subject || '')).toLowerCase().indexOf(f) >= 0; }); }
     var shown = list.slice(0, st.more || 150);
-    var rowF = tab === 'waiting' ? rowWaiting : tab === 'scheduled' ? rowSched : rowGone;
+    var rowF = tab === 'waiting' ? rowWaiting : tab === 'scheduled' ? rowSched : tab === 'paused' ? rowPaused : rowGone;
     var picked = Object.keys(st.sel).filter(function (k) { return st.sel[k]; });
     var pickedRows = (tab === 'waiting' ? d.waiting : d.scheduled || []).filter(function (x) { return st.sel[x.id]; });
     var bar = '';
@@ -283,12 +289,12 @@
         (st.cid && pickedRows.some(function (x) { return x.kind === 'email'; }) && (d.mailboxes || []).length > 1 ? '<button class="bd-btn" type="button" data-bnob="mbmove">Send from another mailbox</button>' : '') +
         '<button class="bd-btn no" type="button" data-bnob="move" data-do="cancel">Cancel them</button><button class="bd-btn q" type="button" data-bnob="clear">Clear</button></div>';
     }
-    var tabs = '<div class="bn-tabs" role="tablist">' + [['waiting', 'Waiting for you', c.waiting], ['scheduled', 'Scheduled', c.scheduled], ['gone', 'Gone', c.gone]].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-bntab="' + t[0] + '">' + t[1] + '<small>' + (t[2] || 0) + '</small></button>'; }).join('') + '</div>';
+    var tabs = '<div class="bn-tabs" role="tablist">' + [['waiting', 'Waiting for you', c.waiting], ['scheduled', 'Scheduled', c.scheduled], ['gone', 'Gone', c.gone]].concat(c.paused ? [['paused', 'Paused with the SAMpaign', c.paused]] : []).map(function (t) { return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-bntab="' + t[0] + '">' + t[1] + '<small>' + (t[2] || 0) + '</small></button>'; }).join('') + '</div>';
     var split = (d.split || []).length ? '<div class="bn-pane"><h4>Mailboxes</h4>' + d.split.map(function (l) { return '<div>' + e(l) + '</div>'; }).join('') + '</div>' : '';
     var head = '<div class="bd-line" style="font-size:14px">' + e(d.line) + ' <span style="color:var(--text2);font-size:12.5px">Times in ' + e(d.tz || '') + '. </span>' + (st.rep ? '' : '<button class="bn-lnk" type="button" data-bnob="tz">Change</button>') + '</div>';
     var tools = '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><input class="bn-in" style="flex:1 1 200px" placeholder="Find a person or company" data-bnfilter value="' + e(st.filter || '') + '">' +
       (!st.rep && st.cid ? '<button class="bd-btn" type="button" data-bnob="pause">Pause dates</button>' : '') + (!st.rep && tab === 'scheduled' && st.cid && (d.scheduled || []).length ? '<button class="bd-btn q" type="button" data-bnob="pickall">Pick all ' + list.length + '</button>' : '') + '</div>';
-    var empty = tab === 'waiting' ? 'Nothing is waiting for you.' : tab === 'scheduled' ? 'Nothing is scheduled.' : 'Nothing has gone yet.';
+    var empty = tab === 'waiting' ? 'Nothing is waiting for you.' : tab === 'scheduled' ? 'Nothing is scheduled.' : tab === 'paused' ? 'Nothing is paused.' : 'Nothing has gone yet.';
     return '<div data-bnob-root>' + head + obStrip(st) + split + (d.li_window ? '' : '') + liPane(st) + tabs + tools +
       (shown.length ? shown.map(function (x) { return rowF(x, st); }).join('') : '<div class="bd-none">' + e(empty) + '</div>') +
       (list.length > shown.length ? '<button class="bd-btn q" type="button" data-bnob="more">Show ' + Math.min(150, list.length - shown.length) + ' more</button>' : '') + bar + '</div>';

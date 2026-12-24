@@ -2430,7 +2430,7 @@ async function g18FindEmailsOld(id) {
   showToast('Looking up ' + _spPlural(ids.length, 'email') + '…');
   var d = await _sampEdge('enrich_sampaign_contacts', { campaign_id: id, contact_ids: ids });
   if (!d.ok) showToast(d.error || 'Email lookup is not available right now');
-  else showToast((d.emails_found || 0) ? 'Found ' + _spPlural(d.emails_found, 'email') + (d.emails_not_found ? '. ' + d.emails_not_found + ' not found' : '') + '.' : 'No new emails found' + (d.note ? ': ' + d.note : '.'));
+  else showToast((d.emails_found || 0) ? 'Found ' + _spPlural(d.emails_found, 'email') + (d.emails_not_found ? '. The providers had none for ' + d.emails_not_found : '') + '.' : 'No new emails found' + (d.note ? ': ' + d.note : '.'));
   await _sampPrimeContacts(id);
   await _sampLoadOverview(id);
 }
@@ -2995,7 +2995,7 @@ async function _g23Reveal(id, cid, first, btn) {
 }
 function _g23PhoneDone(id, cid, d, first) {
   var ph = (d.phones || [])[0];
-  if (!ph) { showToast(d.paid ? 'No phone number on record for ' + first + '. SAM found an email instead.' : 'No phone number found for ' + first + '. No credit was used.'); return; }
+  if (!ph) { showToast(d.note || (d.paid ? 'No phone number from the providers for ' + first + '. SAM found an email instead.' : 'The connected providers have no number for ' + first + '. No credit was used.')); return; }
   var people = ((window._spPeople || {})[id] || {}).people || [];
   var p = people.find(function (x) { return x.id === cid; });
   if (p) { p.phone = ph.value; p.phone_dnc = /do not call/i.test(String(ph.note || '')); }
