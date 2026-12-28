@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pick a time</title>
+<style>
+:root{--g1:#B8860B;--g2:#E8B84B;--ink:#1d1d1f;--muted:#6b6b70;--line:#e7e4dc;--bg:#faf8f3}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#B8860B,#E8B84B,#C8961E);color:#fff;font:700 20px Georgia,serif;display:flex;align-items:center;justify-content:center}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.day{font-weight:600;font-size:14px;margin:12px 0 6px}.sl{display:flex;flex-wrap:wrap;gap:8px}
+.sl button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.sl button:hover,.sl button.on{border-color:var(--g1);background:rgba(232,184,75,.15)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff}
+.go{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#B8860B,#E8B84B);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.go[disabled]{opacity:.6;cursor:default}.err{color:#b3261e;font-size:14px;margin-top:10px}.ok{font-size:16px;line-height:1.5}.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+</style></head><body><div class="wrap">
+<div class="brand"><div class="logo">S</div><div style="font-weight:600">SamoraOS</div></div>
+<div id="app"><div class="card">Loading free times...</div></div>
+<div class="foot">Times are shown in <span id="tzName"></span>. Booking sends a calendar invite to your email.</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var FN = 'https://gowpuicpmrwsohongosf.supabase.co/functions/v1/sam-gmail-signals', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdvd3B1aWNwbXJ3c29ob25nb3NmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzOTExMDgsImV4cCI6MjA5NTk2NzEwOH0.35CjODxyxOjAKp-xBOBx4oAXO_qjLyVttVaJEhp7YEg';
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_e) {}
+  document.getElementById('tzName').textContent = tz.replace(/_/g, ' ');
+  var app = document.getElementById('app'), pick = null, D = null;
+  function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  async function call(action, body) {
+    var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY, apikey: KEY }, body: JSON.stringify(Object.assign({ action: action, t: t, tz: tz }, body || {})) });
+    var j = {}; try { j = await r.json(); } catch (_e) {} j._s = r.status; return j;
+  }
+  function draw() {
+    var days = {}; (D.slots || []).forEach(function (s) { var k = s.when.split(', ')[0]; (days[k] = days[k] || []).push(s); });
+    var ks = Object.keys(days);
+    app.innerHTML = '<h1>Book a call with ' + e(D.name) + '</h1><div class="sub">' + e(D.company ? D.company + ' · ' : '') + e(D.dur) + ' minutes</div>' +
+      '<div class="card">' + (ks.length ? ks.map(function (k) { return '<div class="day">' + e(k) + '</div><div class="sl">' + days[k].map(function (s) { return '<button type="button" data-s="' + e(s.start) + '" data-w="' + e(s.when) + '"' + (pick === s.start ? ' class="on"' : '') + '>' + e(s.when.split(', ')[1].replace(/ [A-Z+\-0-9:]+$/, '')) + '</button>'; }).join('') + '</div>'; }).join('') : 'No free times in the next days. Please reply by email instead.') + '</div>' +
+      '<div class="card" id="form" style="display:' + (pick ? 'block' : 'none') + '"><div id="picked" style="font-weight:600"></div>' +
+      '<label for="n">Your name</label><input id="n" autocomplete="name"><label for="m">Work email</label><input id="m" type="email" autocomplete="email"><label for="c">Company</label><input id="c" autocomplete="organization">' +
+      '<label for="x">Anything to share before the call? (optional)</label><textarea id="x" rows="3"></textarea><button class="go" id="go" type="button">Book this time</button><div class="err" id="err"></div></div>';
+  }
+  app.addEventListener('click', async function (ev) {
+    var b = ev.target.closest('[data-s]');
+    if (b) { pick = b.getAttribute('data-s'); app.querySelectorAll('[data-s]').forEach(function (x) { x.classList.toggle('on', x === b); }); var f = document.getElementById('form'); f.style.display = 'block'; document.getElementById('picked').textContent = b.getAttribute('data-w'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (ev.target.id === 'go') {
+      var g = ev.target, err = document.getElementById('err'); err.textContent = '';
+      var name = document.getElementById('n').value.trim(), mail = document.getElementById('m').value.trim();
+      if (!name || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)) { err.textContent = 'Add your name and work email.'; return; }
+      g.disabled = true; g.textContent = 'Booking...';
+      var r = await call('br_page_book', { start: pick, name: name, email: mail, company: document.getElementById('c').value.trim(), note: document.getElementById('x').value.trim() });
+      if (r.ok) { app.innerHTML = '<div class="card ok"><b>You are booked.</b><br>' + e(r.when) + ' with ' + e(D.name) + '.<br>' + e(r.note) + '</div>'; return; }
+      g.disabled = false; g.textContent = 'Book this time'; err.textContent = r.error || 'The booking did not go through.';
+      if (r._s === 409) { var d2 = await call('br_page', {}); if (d2.ok) { D = d2; pick = null; draw(); document.getElementById('app').insertAdjacentHTML('afterbegin', '<div class="err" style="margin-bottom:10px">That time was just taken. Pick another.</div>'); } }
+    }
+  });
+  (async function () { var d = await call('br_page', {}); if (!d.ok) { app.innerHTML = '<div class="card">' + e(d.error || 'This booking link is not active.') + '</div>'; return; } D = d; draw(); })();
+})();
+</script></body></html>
