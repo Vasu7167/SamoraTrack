@@ -3,6 +3,8 @@
 // 2. SAM-TAM uses the company database by default when Apollo is connected (the box can still be unticked).
 // 3. SAM-TAM says plainly when results came from SAM's own knowledge, and when some were found before.
 // 4. Older searches sit folded under the results, are labelled as older, and hide after an error.
+// 5 (patch 1). Dialogs fit a small laptop screen and keep their buttons in view (Find people, the plan).
+// 6 (patch 1). Schedule and Find people say "SAM is working…" at once instead of looking frozen.
 (function () {
   'use strict';
   if (window._bsLoaded) return; window._bsLoaded = true;
@@ -11,8 +13,27 @@
   function pl(n, a, b) { return n + ' ' + (n === 1 ? a : (b || a + 's')); }
   var CSS = '.bs-old{margin-top:12px}.bs-old>summary{cursor:pointer;list-style:none;font-size:13px;color:var(--text2,#666);padding:4px 0}.bs-old>summary::-webkit-details-marker{display:none}' +
     '.bs-old>summary b{color:var(--text,#222)}.bs-old ul{margin:8px 0 0;padding:0;list-style:none}.bs-old li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border,#eee)}' +
-    '.bs-old li small{display:block;color:var(--text2,#777);font-size:12px}.bs-note{margin:10px 16px;padding:9px 12px;border-radius:8px;background:var(--bg2,#faf6ea);font-size:12.5px;line-height:1.45}';
+    '.bs-old li small{display:block;color:var(--text2,#777);font-size:12px}.bs-note{margin:10px 16px;padding:9px 12px;border-radius:8px;background:var(--bg2,#faf6ea);font-size:12.5px;line-height:1.45}' +
+    // 5. Dialogs fit a small laptop screen, and their buttons stay in view.
+    '.bn-md{max-height:calc(100dvh - 12vh);overflow:auto}.bn-md .act{position:sticky;bottom:-14px;background:var(--card,#fff);padding:10px 0 4px;margin-bottom:-4px;z-index:2}' +
+    '.bn-scroll{max-height:min(46vh,calc(100dvh - 330px));min-height:120px}' +
+    '#awFindDw .at-sh{max-height:calc(100dvh - 48px);overflow:auto}#awFindDw .aw-sc{max-height:min(46vh,calc(100dvh - 300px));min-height:120px}' +
+    '#awFindDw .aw-sc+div{position:sticky;bottom:-16px;background:var(--bg,var(--surface,#fff));padding:10px 0 6px;z-index:2}' +
+    // 6. A step that takes a while says so at once.
+    '.bs-wait{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10100;background:var(--card,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:999px;padding:10px 18px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:13px;display:flex;gap:10px;align-items:center}' +
+    '.bs-wait i{width:14px;height:14px;border-radius:50%;border:2px solid #e8b84b;border-top-color:transparent;animation:bsSpin .8s linear infinite}@keyframes bsSpin{to{transform:rotate(360deg)}}';
   (function () { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); })();
+
+  // ── 6. A step that takes a while says so at once, until its screen opens ──
+  function wait(text, untilSel) {
+    var el = document.createElement('div'); el.className = 'bs-wait'; el.setAttribute('role', 'status'); el.innerHTML = '<i></i><span>' + e(text) + '</span>';
+    document.body.appendChild(el);
+    var mo = null, gone = false;
+    var stop = function () { if (gone) return; gone = true; try { el.remove(); } catch (_e) {} if (mo) mo.disconnect(); };
+    if (untilSel) { mo = new MutationObserver(function () { if (document.querySelector(untilSel)) stop(); }); mo.observe(document.body, { childList: true }); }
+    setTimeout(stop, 90000);
+    return stop;
+  }
 
   // ── 1. Schedule ──
   function bsSchedule() {
@@ -21,7 +42,9 @@
     var w = async function (campaignId, startAt, launch) {
       // A chosen start time keeps the day by day planner; no BN layer means the old screen.
       if (startAt || !window._sampEdge || !window._sampEdge._bn) return base.apply(this, arguments);
-      var r = await window._sampEdge('schedule_sampaign_drafts', { campaign_id: campaignId, launch: launch || window._sampLaunch || 1 });
+      var stopW = wait('SAM is working out the plan…', '.bn-ov');
+      var r;
+      try { r = await window._sampEdge('schedule_sampaign_drafts', { campaign_id: campaignId, launch: launch || window._sampLaunch || 1 }); } finally { stopW(); }
       if (r && r.bn_cancel) return r;
       if (!r || !r.ok) { toast((r && r.error) || 'SAM could not schedule this just now. Nothing was sent. Try again in a minute.', true); return r; }
       var n = r.scheduled || r.approved || 0;
@@ -99,7 +122,20 @@
       window._g19TamRender = wR; try { _g19TamRender = wR; } catch (_e) {}
     }
   }
-  function all() { bsSchedule(); bsDb(); bsTam(); }
+  function bsFind() {
+    if (typeof window.g18FindPeople !== 'function' || window.g18FindPeople._bs) return;
+    var baseF = window.g18FindPeople;
+    var wF = async function () {
+      var stopW = wait('SAM is checking who to look for…', '#awFindDw, .bn-ov');
+      try { return await baseF.apply(this, arguments); } finally {
+        stopW();
+        try { var h = document.querySelector('#awFindDw h3'); if (h && /^1 accounts already have people/.test(h.textContent)) h.textContent = h.textContent.replace(/^1 accounts already have people/, '1 account already has people'); } catch (_e) {}
+      }
+    };
+    wF._bs = true; wF._aw = baseF._aw;
+    window.g18FindPeople = wF; try { g18FindPeople = wF; } catch (_e) {}
+  }
+  function all() { bsSchedule(); bsDb(); bsTam(); bsFind(); }
   all();
   // Some files load later and redefine these; take them again once the page is up.
   if (document.readyState !== 'complete') window.addEventListener('load', function () { setTimeout(all, 0); });
